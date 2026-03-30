@@ -1,0 +1,447 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Sparkles, Shield, Brain, BarChart3, Map, Users, Bell, 
+  Database, Lock, ChevronRight, CheckCircle2,
+  Activity, Zap, User, Star, AlertCircle, ShieldCheck
+} from "lucide-react";
+import { motion } from "framer-motion";
+
+const CAPABILITIES = [
+  { icon: Brain, title: "AI-Powered Validation", desc: "Smart image analysis rejects irrelevant uploads and auto-fills issue metadata, reducing noise and improving report quality." },
+  { icon: ShieldCheck, title: "Trust-Based Governance", desc: "Dynamic trust scoring rewards valid contributions and penalizes misuse, ensuring a healthy, self-regulating campus community." },
+  { icon: BarChart3, title: "Operational Analytics", desc: "Real-time dashboards with building-wise heatmaps, resolution trends, and category breakdowns for full campus intelligence." },
+  { icon: Map, title: "3D Infrastructure Heatmap", desc: "Visual campus infrastructure overlaid with issue concentration data — identify hotspots before they become crises." },
+  { icon: Users, title: "Role-Based Access Control", desc: "7 distinct roles with scoped permissions — students, hostellers, supervisors, staff, wardens, admins, and developers." },
+  { icon: Bell, title: "Real-Time Notifications", desc: "Instant alerts across all roles with targeted delivery, read tracking, and escalation triggers throughout the issue lifecycle." },
+  { icon: Database, title: "Multi-Campus Architecture", desc: "One shared platform, strict campus isolation. Every campus operates independently within the same infrastructure." },
+  { icon: Lock, title: "Row-Level Security", desc: "Database-enforced campus isolation ensures no cross-campus data leakage under any condition, at every query level." },
+];
+
+const DEMO_ROLES = [
+  { role: "Student", email: "student@demo.campusvoice.app", color: "text-blue-500", bg: "bg-blue-500" },
+  { role: "Hosteller", email: "hosteller@demo.campusvoice.app", color: "text-green-500", bg: "bg-green-500" },
+  { role: "Academic Supervisor", email: "faculty@demo.campusvoice.app", color: "text-orange-500", bg: "bg-orange-500" },
+  { role: "Staff", email: "staff@demo.campusvoice.app", color: "text-slate-400", bg: "bg-slate-400" },
+  { role: "Warden", email: "warden@demo.campusvoice.app", color: "text-orange-600", bg: "bg-orange-600" },
+  { role: "Admin", email: "admin@demo.campusvoice.app", color: "text-red-500", bg: "bg-red-500" },
+  { role: "Developer", email: "developer@demo.campusvoice.app", color: "text-purple-500", bg: "bg-purple-500" },
+];
+
+const ROLES_LIST = [
+  { name: "Developer", desc: "Campus creation, structural setup, system governance" },
+  { name: "Admin", desc: "Full campus control — users, reports, analytics, settings" },
+  { name: "Warden", desc: "Hostel supervisory authority and community issue review" },
+  { name: "Academic Supervisor", desc: "Academic area oversight, escalation, and governance" },
+  { name: "Staff", desc: "Issue resolution with separate campus and hostel queues" },
+  { name: "Hosteller", desc: "Campus + hostel reporting with community validation" },
+  { name: "Student", desc: "Campus reporting, community feed, leaderboard participation" },
+];
+
+const HeroImageMockup = () => (
+  <motion.div 
+    initial={{ opacity: 0, x: 50 }}
+    animate={{ opacity: 1, x: 0 }}
+    transition={{ duration: 0.8, delay: 0.2 }}
+    className="relative w-full max-w-xl mx-auto lg:ml-auto select-none mt-16 md:mt-0"
+  >
+    {/* Background glow */}
+    <div className="absolute top-10 left-10 w-full h-full bg-blue-500/10 blur-[100px] rounded-full z-0" />
+    
+    <div className="relative z-10 bg-[#0B1120] border border-slate-800 rounded-xl overflow-visible shadow-2xl flex flex-col font-sans">
+      {/* App Bar */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800 bg-[#0F172A]/50 rounded-t-xl text-sm text-slate-300 font-medium">
+        <div className="h-5 w-5 rounded bg-blue-600 flex items-center justify-center">
+          <Database className="h-3 w-3 text-white" />
+        </div>
+        CampusVoice <span className="text-slate-500">— Admin Command</span>
+      </div>
+
+      <div className="p-5 flex flex-col gap-4">
+        {/* Top metrics */}
+        <div className="grid grid-cols-3 gap-4">
+          <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center">
+            <div className="text-red-400 text-2xl font-bold">24</div>
+            <div className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Open Issues</div>
+          </div>
+          <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center">
+            <div className="text-emerald-500 text-2xl font-bold">187</div>
+            <div className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Resolved</div>
+          </div>
+          <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center flex flex-col justify-center items-center">
+             <div className="text-slate-400 text-sm font-semibold">In Progress</div>
+          </div>
+        </div>
+
+        {/* Active Issues List */}
+        <div className="flex flex-col gap-1">
+          <div className="flex justify-between items-center px-1 mb-1">
+            <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Active Issues</div>
+            <div className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">Campus</div>
+          </div>
+          
+          <div className="bg-[#151E32]/50 border border-slate-800 rounded-lg p-3 flex flex-col gap-1">
+            <div className="flex justify-between font-medium text-sm text-slate-200">
+              <span>Broken AC — <span className="text-slate-400 text-xs">Lab 204</span></span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-500 border border-yellow-500/20">In Progress</span>
+            </div>
+            <div className="flex justify-between items-center">
+               <span className="text-xs text-slate-500">Science Block <span className="text-red-400 font-semibold ml-1">High</span></span>
+               <span className="text-xs text-slate-400 flex items-center gap-1">↑ 23</span>
+            </div>
+          </div>
+
+          <div className="bg-[#151E32]/80 border border-blue-900/50 rounded-lg p-3 flex flex-col gap-1 relative overflow-hidden">
+            <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500" />
+            <div className="flex justify-between font-medium text-sm text-slate-200">
+              <span>Water Leak — <span className="text-slate-400 text-xs">Floor 3</span></span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-500 border border-emerald-500/20">Community Supported</span>
+            </div>
+            <div className="flex justify-between items-center">
+               <span className="text-xs text-slate-500">Hostel A <span className="text-red-500 font-bold ml-1">Critical</span></span>
+               <span className="text-xs text-slate-400 flex items-center gap-1">↑ 47</span>
+            </div>
+          </div>
+
+          <div className="bg-[#151E32]/50 border border-slate-800 rounded-lg p-3 flex flex-col gap-1">
+            <div className="flex justify-between font-medium text-sm text-slate-200">
+              <span>Projector Malfunction</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-500 border border-blue-500/20">Assigned</span>
+            </div>
+            <div className="flex justify-between items-center">
+               <span className="text-xs text-slate-500">Main Block <span className="text-yellow-500 font-semibold ml-1">Medium</span></span>
+               <span className="text-xs text-slate-400 flex items-center gap-1">↑ 11</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Heatmap */}
+        <div className="mt-2">
+          <div className="flex justify-between items-center px-1 mb-2">
+            <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Issue Heatmap</div>
+            <Map className="h-3 w-3 text-slate-500" />
+          </div>
+          <div className="grid grid-cols-6 gap-1.5 opacity-90">
+             {/* Creating a pseudo heatmap block pattern matching the screenshot */}
+             <div className="h-4 bg-[#1E293B] rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             <div className="h-4 bg-[#1E293B] rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             
+             <div className="h-4 bg-blue-600 rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             <div className="h-4 bg-red-600 rounded-[2px]" />
+             <div className="h-4 bg-blue-600 rounded-[2px]" />
+             <div className="h-4 bg-red-600 rounded-[2px]" />
+             <div className="h-4 bg-yellow-600 rounded-[2px]" />
+             
+             <div className="h-4 bg-[#1E293B] rounded-[2px]" />
+             <div className="h-4 bg-[#1E293B] rounded-[2px]" />
+             <div className="h-4 bg-[#1E293B] rounded-[2px]" />
+             <div className="h-4 bg-red-600 rounded-[2px]" />
+             <div className="h-4 bg-red-600 rounded-[2px]" />
+             <div className="h-4 bg-red-600 rounded-[2px]" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Floating Toast Notification */}
+    <motion.div 
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 1, type: "spring" }}
+      className="absolute -top-6 -right-12 z-20 bg-[#151E32]/80 backdrop-blur-xl border border-slate-700 p-4 rounded-xl shadow-2xl flex items-start gap-3 w-72"
+    >
+      <div className="mt-0.5 h-6 w-6 rounded-full bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
+        <AlertCircle className="h-3 w-3 text-red-400" />
+      </div>
+      <div>
+        <div className="text-sm font-bold text-slate-200">Critical Issue Escalated</div>
+        <div className="text-xs text-slate-400 mt-0.5">Water leak reached support threshold</div>
+      </div>
+    </motion.div>
+
+    {/* Floating Trust Score Badge */}
+    <motion.div 
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 1.2, type: "spring" }}
+      className="absolute -bottom-8 -left-8 z-20 bg-[#151E32]/90 backdrop-blur-xl border border-slate-700 py-3 px-4 rounded-xl shadow-2xl flex items-center gap-3"
+    >
+      <Star className="h-5 w-5 text-yellow-500 fill-yellow-500/20" />
+      <div className="pr-4">
+        <div className="text-xs font-bold text-slate-200">Trust Score</div>
+        <div className="text-[10px] text-slate-400">Arjun Kumar: <span className="text-slate-300">84 pts</span></div>
+      </div>
+    </motion.div>
+  </motion.div>
+);
+
+export default function Index() {
+  return (
+    <div className="min-h-screen bg-[#050A14] text-slate-200 overflow-x-hidden selection:bg-blue-500/30 font-sans relative">
+      {/* Universal Dark Grid Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:32px_32px]" />
+      
+      {/* Nav */}
+      <nav className="relative z-50 flex items-center justify-between px-6 md:px-12 py-5 top-0 w-full max-w-[1400px] mx-auto">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <Database className="h-4 w-4 text-white" />
+          </div>
+          <span className="text-lg font-bold text-slate-100 tracking-tight">
+            CampusVoice
+          </span>
+        </div>
+        
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
+          <Link href="#features" className="hover:text-slate-100 transition-colors">Features</Link>
+          <Link href="#how-it-works" className="hover:text-slate-100 transition-colors">How It Works</Link>
+          <Link href="#roles" className="hover:text-slate-100 transition-colors">Roles</Link>
+        </div>
+
+        <div className="flex items-center">
+          <Link href="/login">
+            <Button className="rounded-lg px-6 h-9 font-semibold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-lg shadow-blue-500/20 border-0 flex items-center gap-1">
+              Sign In <ChevronRight className="h-4 w-4" />
+            </Button>
+          </Link>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-32 flex flex-col lg:flex-row items-center gap-12 lg:gap-8">
+        <div className="w-full lg:w-[50%] flex flex-col items-start text-left">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            <Badge className="bg-[#151E32] text-blue-400 border border-blue-500/30 px-3 py-1.5 rounded-full text-xs font-semibold gap-1.5 mb-6 shadow-sm">
+              <Zap className="h-3 w-3" /> AI-Powered Smart Campus Governance
+            </Badge>
+          </motion.div>
+          
+          <motion.h1 
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
+            className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05] mb-6 text-slate-100"
+          >
+            Your Campus.<br />
+            <span className="text-blue-500 font-extrabold pb-2">Intelligently</span><br />
+            Governed.
+          </motion.h1>
+          
+          <motion.p 
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
+            className="text-lg md:text-xl text-slate-400 max-w-lg mb-10 leading-relaxed font-medium"
+          >
+            CampusVoice transforms how institutions manage issues, 
+            hostels, facilities, and governance. One platform. Every role. 
+            Complete accountability.
+          </motion.p>
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}
+            className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-16"
+          >
+            <Link href="/login">
+              <Button className="w-full sm:w-auto h-12 px-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base gap-2 shadow-xl shadow-blue-500/20 transition-all border-0">
+                Get Started <ChevronRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Button variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-lg font-semibold text-base gap-2 bg-[#151E32]/50 border-slate-700 hover:bg-[#151E32] text-slate-200 transition-all">
+              Explore Features
+            </Button>
+          </motion.div>
+
+          {/* Stats Bar */}
+          <motion.div 
+             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6, duration: 1 }}
+             className="flex flex-wrap items-center gap-x-8 gap-y-4 text-sm font-semibold text-slate-400"
+          >
+            <div className="flex items-center gap-2"><Users className="h-4 w-4 text-blue-500" /> <span className="text-slate-100 text-lg">7</span> User Roles</div>
+            <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-blue-500" /> <span className="text-slate-100 text-lg">11</span> Issue States</div>
+            <div className="flex items-center gap-2"><Map className="h-4 w-4 text-blue-500" /> <span className="text-slate-100 text-xl font-system">∞</span> Campuses</div>
+            <div className="w-full h-px bg-slate-800/50 my-2 hidden sm:block" />
+            <div className="flex items-center gap-2 w-full mt-2"><Shield className="h-5 w-5 text-blue-500" /> <span className="text-slate-100 text-xl font-bold">100%</span> Isolated</div>
+          </motion.div>
+        </div>
+
+        <div className="w-full lg:w-[50%] relative">
+          <HeroImageMockup />
+        </div>
+      </section>
+
+      {/* Platform Capabilities */}
+      <section id="features" className="relative z-10 px-6 md:px-12 py-24 w-full max-w-[1400px] mx-auto border-t border-slate-800/50">
+        <div className="flex flex-col items-center text-center mb-16">
+          <Badge className="bg-[#151E32] hover:bg-[#151E32] text-slate-300 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold mb-6">
+            Platform Capabilities
+          </Badge>
+          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6 text-slate-100">
+            Built for Real <span className="text-blue-500">Campus Operations</span>
+          </h2>
+          <p className="text-slate-400 font-medium text-lg max-w-2xl mx-auto">
+            Every feature is designed for institutional-grade governance, not just issue tracking.
+          </p>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+          {CAPABILITIES.map((f, i) => (
+            <motion.div 
+              key={i} 
+              initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-50px" }} transition={{ duration: 0.4, delay: i * 0.05 }}
+              className="p-6 rounded-2xl bg-[#0B1120] border border-slate-800 hover:border-blue-500/50 transition-colors group flex flex-col"
+            >
+              <div className="h-10 w-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-5 text-blue-400 group-hover:scale-110 transition-transform">
+                <f.icon className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold mb-3 text-slate-200">{f.title}</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">{f.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* Role-Based Governance */}
+      <section id="roles" className="relative z-10 px-6 md:px-12 py-24 w-full max-w-[1400px] mx-auto border-t border-slate-800/50">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+           <div>
+              <Badge className="bg-[#151E32] hover:bg-[#151E32] text-slate-300 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold mb-6">
+                Role-Based Governance
+              </Badge>
+              <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6 text-slate-100">
+                7 Roles. <span className="text-blue-500">One Platform.</span>
+              </h2>
+              <p className="text-slate-400 font-medium text-lg mb-10 leading-relaxed max-w-xl">
+                Every role has its own dashboard, permissions, and workflow. From students reporting issues to developers managing campus infrastructure — CampusVoice handles it all with strict access control and campus isolation.
+              </p>
+
+              <div className="flex flex-col gap-5">
+                {ROLES_LIST.map((r, i) => (
+                  <motion.div 
+                    initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                    key={i} className="flex gap-4 items-start"
+                  >
+                    <div className="mt-0.5 mt-1 min-w-[20px]"><CheckCircle2 className="h-5 w-5 text-emerald-500" /></div>
+                    <div className="text-slate-300 text-sm md:text-base font-medium">
+                      <span className="font-bold text-slate-100">{r.name}</span> — <span className="text-slate-400">{r.desc}</span>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+           </div>
+
+           <div className="flex flex-col gap-6">
+              {/* Fake Cards representing Right Side of Roles section */}
+              <motion.div 
+                 initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
+                 className="bg-[#0B1120] border border-slate-800 rounded-2xl p-6 shadow-xl"
+              >
+                 <div className="flex justify-between items-center mb-6">
+                    <div className="flex items-center gap-2 text-slate-300 font-bold"><Database className="h-4 w-4" /> Multi-Campus Platform</div>
+                    <div className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full">3 Active</div>
+                 </div>
+                 <div className="flex flex-col gap-3">
+                    {[
+                      { n: "IIT Delhi Campus", sub: "IIT-D", stat: 24, c: "text-red-400" },
+                      { n: "BITS Pilani Campus", sub: "BITS-P", stat: 11, c: "text-yellow-400" },
+                      { n: "NIT Trichy Campus", sub: "NIT-T", stat: 8, c: "text-blue-400" }
+                    ].map((c, i) => (
+                      <div key={i} className="flex justify-between items-center p-3 rounded-lg bg-[#151E32]">
+                         <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 bg-blue-500/10 rounded flex items-center justify-center border border-blue-500/20"><Database className="h-4 w-4 text-blue-400" /></div>
+                            <div>
+                               <div className="text-sm font-bold text-slate-200">{c.n}</div>
+                               <div className="text-xs text-slate-500">{c.sub}</div>
+                            </div>
+                         </div>
+                         <div className="text-right">
+                            <div className={`text-lg font-bold ${c.c}`}>{c.stat}</div>
+                            <div className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">open issues</div>
+                         </div>
+                      </div>
+                    ))}
+                 </div>
+              </motion.div>
+
+              <motion.div 
+                 initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.2 }}
+                 className="bg-[#0B1120] border border-slate-800 rounded-2xl p-6 shadow-xl"
+              >
+                 <div className="flex items-center gap-2 text-slate-300 font-bold mb-6"><Activity className="h-4 w-4 text-emerald-500" /> Resolution Trend</div>
+                 <div className="h-32 w-full flex items-end justify-between gap-2 border-b border-slate-800 pb-2 relative">
+                    <span className="absolute -bottom-6 left-0 text-xs text-slate-500 font-semibold">Jan</span>
+                    <span className="absolute -bottom-6 right-0 text-xs text-slate-500 font-semibold">Dec</span>
+                    
+                    {[35, 20, 22, 45, 60, 50, 75, 40, 55, 50, 65, 55].map((h, i) => (
+                       <motion.div 
+                         initial={{ height: 0 }} whileInView={{ height: `${h}%` }} viewport={{ once: true }} transition={{ duration: 1, delay: i * 0.05 }}
+                         key={i} className="w-full bg-gradient-to-t from-blue-600/50 to-blue-400 rounded-t-sm opacity-90"
+                       />
+                    ))}
+                 </div>
+              </motion.div>
+           </div>
+        </div>
+      </section>
+
+      {/* Explore Every Role */}
+      <section className="relative z-10 px-6 py-24 w-full max-w-[1400px] mx-auto text-center border-t border-slate-800/50 flex flex-col items-center">
+        <Badge className="bg-[#151E32] hover:bg-[#151E32] text-slate-300 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold mb-6">
+          Try It Now
+        </Badge>
+        <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4 text-slate-100">
+          Explore Every <span className="text-blue-500">Role & Dashboard</span>
+        </h2>
+        <p className="text-slate-400 font-medium text-lg max-w-2xl mx-auto mb-2">
+          Use our demo accounts to explore the platform from every perspective.
+        </p>
+        <p className="text-slate-500 font-medium text-sm mb-12">
+          Password for all accounts: <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded font-mono text-xs ml-1">Deno@1234</span>
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-5xl mb-12 text-left">
+          {DEMO_ROLES.map((r, i) => (
+            <Link href="/login" key={i} className="group p-5 rounded-2xl bg-[#0B1120] border border-slate-800 hover:border-blue-500/50 transition-colors flex flex-col focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+              <div className={`h-10 w-10 rounded text-white flex items-center justify-center mb-4 ${r.bg}`}>
+                <User className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold mb-1 text-slate-200">{r.role}</h3>
+              <p className="text-slate-500 text-xs mb-4 truncate">{r.email}</p>
+              <div className={`mt-auto text-xs font-bold ${r.color} flex items-center gap-1 group-hover:gap-2 transition-all`}>
+                Login as {r.role} <ChevronRight className="h-3 w-3" />
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <Link href="/login">
+           <Button className="h-14 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg gap-2 shadow-xl shadow-blue-500/20 transition-all border-0">
+             <Database className="h-5 w-5" /> Launch CampusVoice Platform <ChevronRight className="h-5 w-5" />
+           </Button>
+        </Link>
+      </section>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-slate-800/50 py-8 px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-6 bg-[#050A14] mt-10">
+        <div className="flex items-center gap-3 text-slate-300 font-bold text-lg">
+          <div className="h-7 w-7 rounded bg-blue-600 flex items-center justify-center">
+            <Database className="h-4 w-4 text-white" />
+          </div>
+          CampusVoice
+        </div>
+        
+        <p className="text-xs text-slate-500 font-medium text-center md:text-left max-w-lg">
+          AI-Powered Smart Campus Governance & Issue Intelligence Platform. Multi-campus SaaS-ready architecture.
+        </p>
+        
+        <div className="text-xs font-medium text-slate-500 flex items-center gap-4">
+           <span>Powered by Supabase <span className="mx-2">•</span> React + Vite</span>
+        </div>
+      </footer>
+    </div>
+  );
+}

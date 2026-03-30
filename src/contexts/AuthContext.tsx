@@ -1,0 +1,199 @@
+"use client";
+
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { User, UserRole } from "@/types/roles";
+import { syncWithSupabase, getUsers } from "@/lib/mock-data";
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  login: (userId: string, password: string) => Promise<void>;
+  logout: () => void;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+// Local ID-based accounts to completely bypass Supabase Auth rate limits
+const DEMO_ACCOUNTS: Record<string, { password: string; user: User }> = {
+  "student": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000001", name: "Arjun Mehta", email: "student@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023001", rollNo: "42", mobile: "9876543210", batch: "2023-27", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15" },
+  },
+  "hosteller": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000002", name: "Priya Sharma", email: "hosteller@demo.campusvoice.app", role: "hosteller", department: "Electronics", enrollmentNo: "EC2023015", rollNo: "15", mobile: "9876543211", batch: "2023-27", hostelName: "Hostel B - Girls", roomNumber: "B-204", trustPoints: 62, warningCount: 0, monthlyReportsUsed: 4, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15" },
+  },
+  "faculty": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000003", email: "faculty@demo.campusvoice.app", name: "Dr. Ramesh Iyer", role: "faculty", department: "Computer Science", facultyId: "FAC-CS-012", mobile: "9876543212", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
+  },
+  "staff": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000004", name: "Sunil Kumar", email: "staff@demo.campusvoice.app", role: "staff", staffId: "STF-MNT-005", mobile: "9876543213", assignedArea: "Main Academic Block, Science Block", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
+  },
+  "warden": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000005", email: "warden@demo.campusvoice.app", name: "Mrs. Kavita Nair", role: "warden", mobile: "9876543214", assignedHostels: ["Hostel B - Girls", "Hostel C - PG"], trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
+  },
+  "admin": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000006", email: "admin@demo.campusvoice.app", name: "Rajesh Gupta", role: "admin", mobile: "9876543215", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01" },
+  },
+  "developer": {
+    password: "demo123",
+    user: { id: "00000000-0000-0000-0000-000000000007", email: "developer@demo.campusvoice.app", name: "System Developer", role: "developer", mobile: "9876543216", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01" },
+  },
+};
+
+export const ROLE_DASHBOARD_PATHS: Record<UserRole, string> = {
+  student: "/dashboard/student",
+  hosteller: "/dashboard/hosteller",
+  faculty: "/dashboard/faculty",
+  staff: "/dashboard/staff",
+  warden: "/dashboard/warden",
+  admin: "/dashboard/admin",
+  developer: "/dashboard/developer",
+};
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Hydrate user from localStorage on mount
+  useEffect(() => {
+    const initAuth = async () => {
+      // 1. Sync institutional cache with Supabase
+      await syncWithSupabase();
+      
+      try {
+        const stored = localStorage.getItem("cv_user");
+        if (stored) {
+          const parsedUser = JSON.parse(stored) as User;
+          const freshUser = getUsers().find(u => u.id === parsedUser.id);
+          setUser(freshUser || parsedUser);
+        }
+      } catch (error) {
+        console.error("Failed to hydrate auth state:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initAuth();
+  }, []);
+
+  // Realtime active user subscription
+  useEffect(() => {
+    let unmount: (() => void) | undefined;
+    
+    if (user && !isLoading) {
+      import("@/lib/mock-data").then(({ subscribeToStore, getUsers }) => {
+        unmount = subscribeToStore(() => {
+          const freshUser = getUsers().find(u => u.id === user.id);
+          if (freshUser) {
+            // Prevent infinite loop by only setting state if there's a material change.
+            // But we actually DO want to set the fresh user. Note that we can avoid doing deep equality
+            // and just let React diff it, but to prevent double-writes to localStorage it's safer.
+            setUser(prev => {
+              if (JSON.stringify(prev) !== JSON.stringify(freshUser)) {
+                localStorage.setItem("cv_user", JSON.stringify(freshUser));
+                return freshUser;
+              }
+              return prev;
+            });
+          }
+        });
+      });
+    }
+
+    return () => unmount?.();
+  }, [user?.id, isLoading]);
+
+  const login = useCallback(async (userId: string, password: string) => {
+    setIsLoading(true);
+    // Force sync before lookup to ensure we have the latest passwords/roles from DB
+    const { syncWithSupabase, getUsers } = await import("@/lib/mock-data");
+    await syncWithSupabase();
+    
+    const freshUsers = getUsers();
+    const dbUser = freshUsers.find(u => {
+      const emailPrefix = u.email.toLowerCase().split("@")[0];
+      const targetId = userId.toLowerCase();
+      return (
+        u.email.toLowerCase() === targetId || 
+        emailPrefix === targetId ||
+        (u.enrollmentNo && u.enrollmentNo.toLowerCase() === targetId) ||
+        (u.staffId && u.staffId.toLowerCase() === targetId) ||
+        (u.id.toLowerCase() === targetId)
+      );
+    });
+    
+    if (!dbUser) {
+      setIsLoading(false);
+      throw new Error("Invalid User ID or password. Check your identity tokens.");
+    }
+
+    const expectedPassword = dbUser.password || "demo123";
+    
+    if (expectedPassword !== password) {
+      setIsLoading(false);
+      throw new Error("Verification failed. Incorrect credentials.");
+    }
+    
+    localStorage.setItem("cv_user", JSON.stringify(dbUser));
+    setUser(dbUser);
+    setIsLoading(false);
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!user) throw new Error("Authentication required");
+    
+    const { getUsers, updateUser } = await import("@/lib/mock-data");
+    const freshUser = getUsers().find(u => u.id === user.id);
+    
+    if (!freshUser) throw new Error("User record not synchronized.");
+
+    // Check 2-month constraint
+    if (freshUser.passwordChangedAt) {
+      const lastChanged = new Date(freshUser.passwordChangedAt).getTime();
+      const twoMonthsInMs = 60 * 24 * 60 * 60 * 1000;
+      if (Date.now() - lastChanged < twoMonthsInMs) {
+        const remainingDays = Math.ceil((twoMonthsInMs - (Date.now() - lastChanged)) / (24 * 60 * 60 * 1000));
+        throw new Error(`Policy Enforcement: Password can only be changed once every 2 months. Please wait ${remainingDays} more days.`);
+      }
+    }
+    
+    const expectedPassword = freshUser.password || "demo123";
+    
+    if (expectedPassword !== currentPassword) {
+      throw new Error("Current password verification failed.");
+    }
+
+    // Sync to Supabase directly
+    await updateUser(user.id, { 
+      password: newPassword, 
+      passwordChangedAt: new Date().toISOString() 
+    });
+    
+    // Simulate network delay
+    await new Promise(r => setTimeout(r, 600));
+  }, [user]);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem("cv_user");
+    setUser(null);
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, login, logout, changePassword }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}
