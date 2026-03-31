@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Search, ThumbsUp, ThumbsDown, Users, MapPin, Clock, ShieldCheck, Filter, ArrowUpRight, Camera, CheckCircle2, Play, Info, X, Zap } from "lucide-react";
+import { Search, ThumbsUp, ThumbsDown, Users, MapPin, Clock, ShieldCheck, Filter, ArrowUpRight, Camera, CheckCircle2, Play, Info, X, Zap, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CommunityReportsProps {
@@ -175,31 +175,52 @@ export function CommunityReports({
                   </Button>
                 ) : (
                   <div className="flex bg-muted/20 rounded-2xl p-1 gap-1 flex-1">
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className={cn(
-                        "h-9 flex-1 rounded-xl transition-all duration-300",
-                        issue.userVotes?.[user?.id || ""] === "upvote" ? "bg-emerald-500/10 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"
-                      )}
-                      onClick={() => { if (user) { voteIssue(issue.id, "upvote", user.id); refresh(); } }}
-                    >
-                      <ThumbsUp className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "upvote" ? "fill-emerald-600" : "")} />
-                      <span className="text-xs font-black">{issue.upvotes}</span>
-                    </Button>
-                    <div className="w-px h-4 bg-border/40 self-center" />
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className={cn(
-                        "h-9 flex-1 rounded-xl transition-all duration-300",
-                        issue.userVotes?.[user?.id || ""] === "downvote" ? "bg-red-500/10 text-red-600" : "text-muted-foreground hover:text-red-600"
-                      )}
-                      onClick={() => { if (user) { voteIssue(issue.id, "downvote", user.id); refresh(); } }}
-                    >
-                      <ThumbsDown className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "downvote" ? "fill-red-600" : "")} />
-                      <span className="text-xs font-black">{issue.downvotes}</span>
-                    </Button>
+                    {issue.status === "resolved" ? (
+                      <div className="flex-1 h-9 flex items-center justify-center gap-2 bg-slate-500/10 rounded-xl text-slate-500 font-black text-[9px] uppercase tracking-[0.2em]">
+                         <Lock className="h-3 w-3" /> Governance Finalized
+                      </div>
+                    ) : (
+                      <>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className={cn(
+                            "h-9 flex-1 rounded-xl transition-all duration-300",
+                            issue.userVotes?.[user?.id || ""] === "upvote" ? "bg-emerald-500/10 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"
+                          )}
+                          onClick={() => { if (user) { voteIssue(issue.id, "upvote", user.id); refresh(); } }}
+                        >
+                          <ThumbsUp className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "upvote" ? "fill-emerald-600" : "")} />
+                          <span className="text-xs font-black">{issue.upvotes}</span>
+                        </Button>
+                        <div className="w-px h-4 bg-border/40 self-center" />
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className={cn(
+                            "h-9 flex-1 rounded-xl transition-all duration-300",
+                            issue.userVotes?.[user?.id || ""] === "downvote" ? "bg-red-500/10 text-red-600" : "text-muted-foreground hover:text-red-600"
+                          )}
+                          onClick={() => { if (user) { voteIssue(issue.id, "downvote", user.id); refresh(); } }}
+                        >
+                          <ThumbsDown className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "downvote" ? "fill-red-600" : "")} />
+                          <span className="text-xs font-black">{issue.downvotes}</span>
+                        </Button>
+                        <div className="w-px h-4 bg-border/40 self-center" />
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className={cn(
+                            "h-9 flex-1 rounded-xl transition-all duration-300",
+                            issue.userSupports?.[user?.id || ""] ? "bg-blue-500/10 text-blue-600" : "text-muted-foreground hover:text-blue-600"
+                          )}
+                          onClick={() => { if (user) { supportIssue(issue.id, user.id); refresh(); } }}
+                        >
+                          <ShieldCheck className={cn("h-3.5 w-3.5 mr-1.5", issue.userSupports?.[user?.id || ""] ? "fill-blue-600" : "")} />
+                          <span className="text-[10px] font-black uppercase tracking-tight">Support Rep.</span>
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
