@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePathname } from "next/navigation";
 import { ROLE_LABELS } from "@/types/roles";
 import { getNavGroups } from "@/config/navigation";
+import { getSettings } from "@/lib/mock-data";
 import Link from "next/link";
 import {
   Sidebar,
@@ -45,7 +46,7 @@ export function DashboardSidebar() {
           {!collapsed && (
             <div className="flex flex-col">
               <div className="text-sm font-bold text-sidebar-foreground">CampusVoice</div>
-              <div className="text-[11px] text-sidebar-muted font-medium mt-0.5">Demo University</div>
+              <div className="text-[11px] text-sidebar-muted font-medium mt-0.5 truncate max-w-[120px]">{getSettings().campusName}</div>
             </div>
           )}
         </div>

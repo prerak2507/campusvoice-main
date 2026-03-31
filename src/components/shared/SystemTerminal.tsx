@@ -342,12 +342,55 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
           <Card className="border-border/50 shadow-sm bg-card/50 backdrop-blur-xl font-sans overflow-hidden">
             <CardHeader className="bg-muted/30 border-b border-border/50 p-6">
               <CardTitle className="text-lg font-bold flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-primary" /> Institutional Governance Parameters
+                <Globe className="w-5 h-5 text-primary" /> Institutional Identity & Branding
               </CardTitle>
-              <CardDescription>Configure role-based report limits and escalation thresholds.</CardDescription>
+              <CardDescription>Configure global structural parameters that define the platform's presence.</CardDescription>
             </CardHeader>
-            <CardContent className="p-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <CardContent className="p-6 space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                 <div className="space-y-3">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Campus Instance Name</Label>
+                   <Input 
+                     value={getSettings().campusName}
+                     onChange={(e) => {
+                       updateSettings({ campusName: e.target.value });
+                       toast.success("Identity Updated", { description: "Institutional node name synchronized." });
+                     }}
+                     className="bg-muted/30 border-none h-12 rounded-xl font-bold px-4 focus-visible:ring-primary/20"
+                   />
+                 </div>
+                 <div className="space-y-3">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Primary Brand Hex</Label>
+                   <div className="flex gap-2">
+                     <Input 
+                       value={getSettings().primaryColor}
+                       onChange={(e) => updateSettings({ primaryColor: e.target.value })}
+                       className="bg-muted/30 border-none h-12 rounded-xl font-mono font-bold px-4 focus-visible:ring-primary/20"
+                     />
+                     <div className="h-12 w-12 rounded-xl border border-border shadow-inner shrink-0" style={{ backgroundColor: getSettings().primaryColor }} />
+                   </div>
+                 </div>
+              </div>
+
+              <div className="flex items-center justify-between p-4 bg-red-500/10 rounded-2xl border border-red-500/20">
+                 <div className="space-y-1">
+                    <h4 className="font-bold text-red-600 flex items-center gap-2">
+                       <ShieldCheck className="h-4 w-4" /> Global Maintenance Lock
+                    </h4>
+                    <p className="text-[10px] text-red-600/60 font-bold uppercase tracking-widest leading-relaxed">
+                       Restrict write access to all non-privileged identities. <br /> Use only during critical infrastructure migration.
+                    </p>
+                 </div>
+                 <Switch 
+                   checked={getSettings().maintenanceMode}
+                   onCheckedChange={(checked) => {
+                     updateSettings({ maintenanceMode: checked });
+                     toast.warning(`Maintenance Protocol ${checked ? 'ENGAGED' : 'DISENGAGED'}`);
+                   }}
+                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-4">
                 <div className="space-y-3">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Student Limit</Label>
                   <div className="relative">
@@ -429,6 +472,7 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                </Button>
             </CardFooter>
           </Card>
+
         </div>
       )}
     </div>

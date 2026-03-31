@@ -60,6 +60,7 @@ export interface Issue {
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string;
+  resolutionImageUrl?: string;
   // AI fields
   detectedIssueType?: string;
   detectedObject?: string;
@@ -177,6 +178,11 @@ export interface SystemSettings {
   geofenceRadius: number;
   roleReportLimits: Record<string, number>;
   studentThreshold: number;
+  // Structural Settings
+  campusName: string;
+  primaryColor: string;
+  institutionalLogo?: string;
+  maintenanceMode: boolean;
 }
 
 // ─── Buildings ───
@@ -255,6 +261,9 @@ export const DEFAULT_SETTINGS: SystemSettings = {
     faculty: 99
   },
   studentThreshold: 25,
+  campusName: "Greenwood University",
+  primaryColor: "#0f172a",
+  maintenanceMode: false,
 };
 
 export const MOCK_ISSUES: Issue[] = [
@@ -711,6 +720,10 @@ export function getIssues(filters?: { domain?: IssueDomain; status?: IssueStatus
   return result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
+export function getIssuesByBuilding(building: string): Issue[] {
+  return _issues.filter(i => i.building === building);
+}
+
 export function updateIssueStatus(id: string, status: IssueStatus, staffId?: string, staffName?: string): Issue | undefined {
   const issue = _issues.find(i => i.id === id);
   if (!issue) return undefined;
@@ -782,22 +795,35 @@ export function updateIssueStatus(id: string, status: IssueStatus, staffId?: str
   return issue;
 }
 
-export function escalateIssue(id: string, staffId: string, staffName: string): Issue | undefined {
+export function escalateIssue(id: string, staffId: string, staffName: string, sourceRole?: UserRole): Issue | undefined {
   const issue = updateIssueStatus(id, "assigned", staffId, staffName);
   if (issue) {
+    const sourceLabel = sourceRole === "warden" ? "Warden" : "Academic Supervisor";
     addNotification({
        id: nextId(),
-       title: "New High-Priority Escalation",
-       message: `Academic Supervisor escalated: "${issue.title}" to your queue for immediate attention.`,
+       title: `New High-Priority Escalation`,
+       message: `${sourceLabel} escalated: "${issue.title}" to your queue. [REPORTER EVIDENCE: ${issue.imageUrl}] - LOCATION: ${issue.building}.`,
        type: "alert",
        targetRole: "staff",
        timestamp: new Date().toISOString(),
        read: false,
        ctaLabel: "View Assignment",
-       ctaUrl: `/dashboard/staff/campus-tasks`
+       ctaUrl: issue.domain === "hostel" ? `/dashboard/staff/hostel-tasks` : `/dashboard/staff/campus-tasks`
     });
   }
   return issue;
+}
+
+export function resolveIssue(id: string, resolutionImageUrl: string): Issue | undefined {
+  const issue = _issues.find(i => i.id === id);
+  if (!issue) return undefined;
+  
+  if (!resolutionImageUrl) {
+    throw new Error("RESOLUTION_IMAGE_REQUIRED: Institutional protocol requires visual evidence for task resolution.");
+  }
+  
+  issue.resolutionImageUrl = resolutionImageUrl;
+  return updateIssueStatus(id, "resolved");
 }
 
 export function voteIssue(id: string, type: "upvote" | "downvote", userId: string): Issue | undefined {
