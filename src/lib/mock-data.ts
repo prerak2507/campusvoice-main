@@ -1092,6 +1092,15 @@ export function toggleFeature(id: string) {
 export function updateSettings(data: Partial<SystemSettings>) {
   _settings = { ..._settings, ...data };
   
+  // High-performance local propagation: Automatically update all users in memory
+  // This ensures the UI remains consistent immediately even before global enforcement
+  if (data.monthlyReportLimit || data.roleReportLimits) {
+    _users = _users.map(user => {
+      const roleLimit = _settings.roleReportLimits[user.role] || _settings.monthlyReportLimit;
+      return { ...user, monthlyReportLimit: roleLimit };
+    });
+  }
+  
   // Realtime Sync to Supabase - using valid UUID from schema default
   supabase.from("settings")
     .upsert([{
