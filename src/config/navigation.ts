@@ -158,30 +158,20 @@ export function getNavGroups(role: UserRole): NavGroup[] {
     case "developer":
       return [
         {
-          label: "Spatial Architecture",
+          label: "System Orchestrator",
           items: [
             { title: "Home", url: "/dashboard/developer", icon: Home },
-            { title: "Digital Twin Console", url: "/dashboard/developer/spatial-twin", icon: Layers3 },
-            { title: "Pulse (Heatmap)", url: "/dashboard/developer/pulse", icon: MapPin },
-            { title: "Geofence (Boundary)", url: "/dashboard/developer/geofence", icon: Globe },
-            { title: "Structural (Buildings)", url: "/dashboard/developer/structural", icon: Box },
-            { title: "Asset (Models)", url: "/dashboard/developer/asset", icon: Database },
-          ],
-        },
-        {
-          label: "Institutional Access",
-          items: [
-            { title: "Admin Assignment", url: "/dashboard/developer/admin-access", icon: UserCog },
-            { title: "Feature Protocol", url: "/dashboard/developer/features", icon: ToggleRight },
-            { title: "Audit Trail", url: "/dashboard/developer/audit", icon: ScrollText },
-          ],
-        },
-        {
-          label: "Core Infrastructure",
-          items: [
-            { title: "Structural Settings", url: "/dashboard/developer/structure", icon: Wrench },
             { title: "System Terminal", url: "/dashboard/developer/terminal", icon: Zap },
+            { title: "Structural Settings", url: "/dashboard/developer/structure", icon: Wrench },
+            { title: "Admin Assignment", url: "/dashboard/developer/admin-access", icon: UserCog },
+          ],
+        },
+        {
+          label: "Data & Telemetry",
+          items: [
+            { title: "Audit Trail", url: "/dashboard/developer/audit", icon: ScrollText },
             { title: "Data Maintenance", url: "/dashboard/developer/settings", icon: Settings },
+            { title: "Pulse Heatmap", url: "/dashboard/developer/pulse", icon: MapPin },
           ],
         },
       ];
