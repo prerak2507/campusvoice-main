@@ -16,10 +16,11 @@ export function MonthlyUsage() {
 
   const used = currentUser.monthlyReportsUsed;
   const limit = currentUser.monthlyReportLimit;
-  const percentage = (used / limit) * 100;
-  const remaining = limit - used;
+    const percentage = (used / limit) * 100;
+  const displayPercentage = Math.min(percentage, 100);
+  const remaining = Math.max(0, limit - used);
   const daysLeft = differenceInDays(endOfMonth(new Date()), new Date());
-
+  
   const getIntensity = (p: number) => {
     if (p >= 100) return "text-destructive shadow-destructive/20 bg-destructive/10 border-destructive/20";
     if (p >= 80) return "text-orange-500 shadow-orange-500/20 bg-orange-500/10 border-orange-500/20";
@@ -64,7 +65,7 @@ export function MonthlyUsage() {
                   <p className="text-xs font-black text-muted-foreground/60 uppercase tracking-widest ml-1">Reports Consumed in Cycle</p>
                </div>
                <div className="text-right">
-                  <div className="text-4xl font-black text-primary/80 tabular-nums">{percentage.toFixed(0)}%</div>
+                  <div className="text-4xl font-black text-primary/80 tabular-nums">{displayPercentage.toFixed(0)}%</div>
                   <p className="text-[10px] font-black text-muted-foreground/40 uppercase tracking-widest">Total Saturation</p>
                </div>
             </div>
@@ -77,12 +78,12 @@ export function MonthlyUsage() {
               <div className="h-4 w-full bg-muted/30 rounded-full overflow-hidden border border-border/20 p-1">
                  <div 
                    className={cn("h-full rounded-full transition-all duration-1000", percentage >= 100 ? "bg-destructive" : percentage >= 80 ? "bg-orange-500" : "bg-primary")} 
-                   style={{ width: `${Math.min(percentage, 100)}%` }}
+                   style={{ width: `${displayPercentage}%` }}
                  />
               </div>
             </div>
 
-            {remaining === 0 ? (
+            {used >= limit ? (
               <div className="flex items-start gap-4 text-sm bg-destructive/5 text-destructive p-5 rounded-2xl border border-destructive/10 animate-shake">
                 <AlertCircle className="h-6 w-6 shrink-0" />
                 <div className="space-y-1">
