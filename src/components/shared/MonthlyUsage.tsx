@@ -1,16 +1,23 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { getUsers } from "@/lib/mock-data";
+import { getUsers, subscribeToStore } from "@/lib/mock-data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Gauge, CalendarDays, AlertCircle, Zap, Activity, Battery, BarChart3, Info } from "lucide-react";
 import { format, endOfMonth, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 
+import { useState, useEffect } from "react";
+
 export function MonthlyUsage() {
   const { user } = useAuth();
+  const [, setTick] = useState(0);
   const currentUser = getUsers().find(u => u.id === user?.id);
+
+  useEffect(() => {
+    return subscribeToStore(() => setTick(t => t + 1));
+  }, []);
 
   if (!currentUser) return null;
 

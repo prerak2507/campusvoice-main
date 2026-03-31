@@ -1384,6 +1384,10 @@ export function penalizeUser(userId: string, action: string) {
 export function addIssue(data: Omit<Issue, "id" | "status" | "upvotes" | "downvotes" | "supports" | "createdAt" | "updatedAt">): Issue {
   const reporter = _users.find(u => u.id === data.reporterId);
   const reporterRole = reporter?.role || "student";
+
+  if (reporter && reporter.monthlyReportsUsed >= reporter.monthlyReportLimit) {
+    throw new Error("QUOTA_EXCEEDED: Your institutional report allocation for this cycle has been fully consumed. Please wait until the next cycle reset.");
+  }
   
   const newIssue: Issue = {
     ...data,
@@ -1411,6 +1415,10 @@ export function addIssue(data: Omit<Issue, "id" | "status" | "upvotes" | "downvo
   }
   
   _issues.unshift(newIssue);
+  
+  if (reporter) {
+    reporter.monthlyReportsUsed++;
+  }
   
   // Realtime Insert to Supabase - Mapping specifically to DB schema
   const insertPayload: any = {

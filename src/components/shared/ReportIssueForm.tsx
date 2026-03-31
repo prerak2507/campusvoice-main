@@ -97,7 +97,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
   const currentUser = freshUsers.find(u => u.id === user?.id);
   const settings = getSettings();
   const isFaculty = currentUser?.role === "faculty";
-  const roleLimit = isFaculty ? 999 : ((settings?.roleReportLimits?.[currentUser?.role || "student"]) || settings?.monthlyReportLimit || 7);
+  const roleLimit = currentUser?.monthlyReportLimit || 7;
   const reportsLeft = currentUser ? Math.max(0, roleLimit - currentUser.monthlyReportsUsed) : 0;
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,8 +124,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
             if (user?.id) {
               penalizeUser(user.id, "False report");
               if (currentUser) {
-                currentUser.monthlyReportsUsed++;
-                updateUser(user.id, { monthlyReportsUsed: currentUser.monthlyReportsUsed });
+                updateUser(user.id, { monthlyReportsUsed: currentUser.monthlyReportsUsed + 1 });
               }
             }
 
@@ -217,7 +216,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
         imageUrl: imagePreview || "/placeholder-issue.jpg",
       });
 
-      if (currentUser) currentUser.monthlyReportsUsed++;
+      // No local increment here - addIssue handles it
 
       toast.success("Report Synchronized", { description: "Your entry has been committed to the campus governance stream." });
       resetForm();
