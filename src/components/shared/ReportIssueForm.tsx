@@ -305,7 +305,16 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
                     <ImageIcon className="h-8 w-8 text-primary" />
                   </div>
                   <h3 className="text-2xl font-black tracking-tight text-foreground">Identity the issue</h3>
-                  <p className="text-muted-foreground max-w-sm mx-auto mt-2 mb-8 font-medium">
+                  <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 max-w-sm mt-4 text-left space-y-2">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-primary">Submission Guidelines</p>
+                    <ul className="text-xs font-medium text-muted-foreground space-y-1 list-disc list-inside">
+                      <li>Use clear, well-lit images of the physical anomaly.</li>
+                      <li>NO people, animals, or memes in the evidence.</li>
+                      <li>Avoid non-institutional environments.</li>
+                      <li>Upload only direct evidence (L1-L4 severity).</li>
+                    </ul>
+                  </div>
+                  <p className="text-muted-foreground max-w-sm mx-auto mt-6 mb-8 font-medium">
                     Please upload evidence. Analysis is required before classification can proceed.
                   </p>
                 </div>

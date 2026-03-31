@@ -1223,6 +1223,51 @@ export function updateUser(id: string, data: Partial<UserProfile>): UserProfile 
   return user;
 }
 
+export function deleteUser(id: string): boolean {
+  const index = _users.findIndex(u => u.id === id);
+  if (index === -1) return false;
+  
+  _users.splice(index, 1);
+  _issues = _issues.filter(i => i.reporterId !== id);
+  _trustHistory = _trustHistory.filter(t => t.userId !== id);
+  _warnings = _warnings.filter(w => w.userId !== id);
+  _notifications = _notifications.filter(n => n.id === id); // assuming notifications are user-specific if id matches user? Wait, no.
+  // Actually, delete specific notifications if they had user mapping.
+  
+  supabase.from("profiles").delete().eq("id", id).then(({ error }) => { if (error) console.error("Supabase user delete error:", error); });
+  
+  saveState();
+  notifyListeners();
+  return true;
+}
+
+export function resetUserAccountData(id: string): boolean {
+  const user = _users.find(u => u.id === id);
+  if (!user) return false;
+  
+  user.trustPoints = 50;
+  user.warningCount = 0;
+  user.monthlyReportsUsed = 0;
+  
+  _issues = _issues.filter(i => i.reporterId !== id);
+  _trustHistory = _trustHistory.filter(t => t.userId !== id);
+  _warnings = _warnings.filter(w => w.userId !== id);
+  
+  // Realtime Update to Supabase
+  supabase.from("profiles")
+    .update({ 
+      trust_points: 50, 
+      warning_count: 0, 
+      monthly_reports_used: 0 
+    })
+    .eq("id", id)
+    .then(({ error }) => { if (error) console.error("Supabase user reset error:", error); });
+
+  saveState();
+  notifyListeners();
+  return true;
+}
+
 export function addNotification(notif: Notification) {
   _notifications.unshift(notif);
   

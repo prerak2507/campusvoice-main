@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef } from "react";
 import { UserProfile, UserRole, ROLE_LABELS } from "@/types/roles";
-import { getUsers, updateUser, addUser, subscribeToStore } from "@/lib/mock-data";
+import { getUsers, updateUser, addUser, subscribeToStore, deleteUser, resetUserAccountData } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
-import { Search, UserCheck, Shield, ShieldOff, Lock, Unlock, Users, Key, MoreVertical, Plus, Upload, UserPlus, Eye, EyeOff, RotateCcw } from "lucide-react";
+import { Search, UserCheck, Shield, ShieldOff, Lock, Unlock, Users, Key, MoreVertical, Plus, Upload, UserPlus, Eye, EyeOff, RotateCcw, Trash2, UserX } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -350,6 +350,31 @@ export const UserManager = () => {
                                 ) : (
                                   <><Unlock className="w-4 h-4" /><span>Unlock Account</span></>
                                 )}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="cursor-pointer gap-2 hover:bg-orange-500/10 transition-colors focus:bg-orange-500/10 text-orange-600"
+                                onClick={() => {
+                                  if (confirm(`Reset all data for ${u.name}? This will clear issues and trust history.`)) {
+                                    resetUserAccountData(u.id);
+                                    toast.success("Account Data Reset", { description: "Institutional history purged." });
+                                  }
+                                }}
+                              >
+                                <UserX className="w-4 h-4" />
+                                <span>Reset Identity Data</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator className="bg-border/50" />
+                              <DropdownMenuItem 
+                                className="cursor-pointer gap-2 hover:bg-red-600/10 transition-colors focus:bg-red-600/10 text-red-600 font-bold"
+                                onClick={() => {
+                                  if (confirm(`PERMANENTLY DELETE ${u.name}? All personal logs and profiles will be erased.`)) {
+                                    deleteUser(u.id);
+                                    toast.error("Handshake Terminated", { description: "Identity purged from institutional ledger." });
+                                  }
+                                }}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                                <span>Delete Identity</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>

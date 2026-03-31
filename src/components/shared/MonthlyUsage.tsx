@@ -67,7 +67,7 @@ export function MonthlyUsage() {
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
                <div className="space-y-1">
                   <div className="text-7xl font-black tracking-tighter text-foreground tabular-nums">
-                     {used}<span className="text-3xl text-muted-foreground/30 ml-2">/ {limit}</span>
+                     {Math.min(used, limit)}<span className="text-3xl text-muted-foreground/30 ml-2">/ {limit}</span>
                   </div>
                   <p className="text-xs font-black text-muted-foreground/60 uppercase tracking-widest ml-1">Reports Consumed in Cycle</p>
                </div>
