@@ -138,7 +138,7 @@ export const UserManager = () => {
             const [name, email, role] = lines[i].split(",").map(s => s.trim());
             if (name && email && role) {
                 const cleanRole = role.toLowerCase() as UserRole;
-                if (currentUser?.role === 'admin' && (cleanRole === 'developer' || cleanRole === 'admin' || cleanRole === 'student' || cleanRole === 'hosteller' || cleanRole === 'faculty')) continue;
+                if (currentUser?.role === 'admin' && (cleanRole === 'developer' || cleanRole === 'admin')) continue;
                 
                 const existingUser = getUsers().find(u => u.email.toLowerCase() === email.toLowerCase());
                 if (existingUser) {
@@ -168,9 +168,9 @@ export const UserManager = () => {
     developer: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700"
   };
 
-  // Admin cannot add admins, developers, or reporters (students, hostellers, faculty)
+  // Admin cannot assign admin or developer
   const ASSIGNABLE_ROLES: UserRole[] = currentUser?.role === 'admin' 
-    ? ["staff", "warden"]
+    ? ["student", "hosteller", "faculty", "staff", "warden"]
     : ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
   
   const FILTER_ROLES: UserRole[] = ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
