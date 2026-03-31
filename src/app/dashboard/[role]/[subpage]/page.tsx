@@ -93,12 +93,17 @@ export default function SubpageDispatcher() {
       case "heatmap": return <SpatialHub restrictToLayer="boundary" />;
       case "data": return <DataManagement />;
       case "audit": return <AuditLogViewer />;
+      case "admin-access": return <SystemTerminal mode="access" />;
     }
   }
 
   if (role === "developer") {
     switch (subpage) {
       case "spatial-twin": return <SpatialHub />; // Unified 3D Digital Twin
+      case "pulse": return <SpatialHub initialLayer="heatmap" />;
+      case "geofence": return <SpatialHub initialLayer="boundary" />;
+      case "structural": return <SpatialHub initialLayer="buildings" />;
+      case "asset": return <SpatialHub initialLayer="models" />;
       case "admin-access": return <SystemTerminal mode="access" />;
       case "features": return <FeatureConsole />;
       case "structure": return <SystemTerminal mode="structure" />;

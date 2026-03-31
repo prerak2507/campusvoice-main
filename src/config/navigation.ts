@@ -162,6 +162,10 @@ export function getNavGroups(role: UserRole): NavGroup[] {
           items: [
             { title: "Home", url: "/dashboard/developer", icon: Home },
             { title: "Digital Twin Console", url: "/dashboard/developer/spatial-twin", icon: Layers3 },
+            { title: "Pulse (Heatmap)", url: "/dashboard/developer/pulse", icon: MapPin },
+            { title: "Geofence (Boundary)", url: "/dashboard/developer/geofence", icon: Globe },
+            { title: "Structural (Buildings)", url: "/dashboard/developer/structural", icon: Box },
+            { title: "Asset (Models)", url: "/dashboard/developer/asset", icon: Database },
           ],
         },
         {

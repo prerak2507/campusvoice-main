@@ -8,9 +8,11 @@ import { Bell, BellRing, Info, AlertTriangle, ShieldCheck, Megaphone, CheckCircl
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 export function Notifications() {
   const { user } = useAuth();
+  const router = useRouter();
   const [tick, setTick] = useState(0);
   const refresh = () => setTick(t => t + 1);
 
@@ -136,6 +138,11 @@ export function Notifications() {
                          variant="default" 
                          size="sm" 
                          className="h-10 px-6 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-[10px] uppercase tracking-widest gap-2 shadow-lg"
+                         onClick={() => {
+                            if (!notif.read) markNotificationRead(notif.id);
+                            if (notif.ctaUrl) router.push(notif.ctaUrl);
+                            refresh();
+                         }}
                        >
                           {notif.ctaLabel} <ChevronRight className="h-3 w-3" />
                        </Button>

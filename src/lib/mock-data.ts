@@ -201,17 +201,17 @@ export const HOSTEL_CATEGORIES = [
 
 // ─── Users ───
 export const MOCK_USERS: UserProfile[] = [
-  { id: "00000000-0000-0000-0000-000000000001", name: "Arjun Mehta", email: "student@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023001", rollNo: "42", mobile: "9876543210", batch: "2023-27", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15" },
-  { id: "00000000-0000-0000-0000-000000000002", name: "Priya Sharma", email: "hosteller@demo.campusvoice.app", role: "hosteller", department: "Electronics", enrollmentNo: "EC2023015", rollNo: "15", mobile: "9876543211", batch: "2023-27", hostelName: "Hostel B - Girls", roomNumber: "B-204", trustPoints: 62, warningCount: 0, monthlyReportsUsed: 4, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15" },
-  { id: "00000000-0000-0000-0000-000000000010", name: "Vikram Singh", email: "student2@demo.campusvoice.app", role: "student", department: "Mechanical", enrollmentNo: "ME2023009", rollNo: "09", mobile: "9876543220", batch: "2023-27", trustPoints: 45, warningCount: 0, monthlyReportsUsed: 1, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-18" },
-  { id: "00000000-0000-0000-0000-000000000011", name: "Ananya Iyer", email: "student3@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023045", rollNo: "45", mobile: "9876543221", batch: "2023-27", trustPoints: 38, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-20" },
-  { id: "00000000-0000-0000-0000-000000000012", name: "Rohan Das", email: "student4@demo.campusvoice.app", role: "student", department: "Civil", enrollmentNo: "CV2023022", rollNo: "22", mobile: "9876543222", batch: "2023-27", trustPoints: 25, warningCount: 0, monthlyReportsUsed: 3, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-22" },
-  { id: "00000000-0000-0000-0000-000000000003", name: "Dr. Ramesh Iyer", email: "faculty@demo.campusvoice.app", role: "faculty", department: "Computer Science", facultyId: "FAC-CS-012", mobile: "9876543212", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
-  { id: "00000000-0000-0000-0000-000000000013", name: "Dr. Sarah Khan", email: "faculty2@demo.campusvoice.app", role: "faculty", department: "Electronics", facultyId: "FAC-EC-008", mobile: "9876543223", trustPoints: 78, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-12" },
-  { id: "00000000-0000-0000-0000-000000000004", name: "Sunil Kumar", email: "staff@demo.campusvoice.app", role: "staff", staffId: "STF-MNT-005", mobile: "9876543213", assignedArea: "Main Academic Block, Science Block", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
-  { id: "00000000-0000-0000-0000-000000000005", name: "Mrs. Kavita Nair", email: "warden@demo.campusvoice.app", role: "warden", mobile: "9876543214", assignedHostels: ["Hostel B - Girls", "Hostel C - PG"], trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10" },
-  { id: "00000000-0000-0000-0000-000000000006", name: "Rajesh Gupta", email: "admin@demo.campusvoice.app", role: "admin", mobile: "9876543215", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01" },
-  { id: "00000000-0000-0000-0000-000000000007", name: "System Developer", email: "developer@demo.campusvoice.app", role: "developer", mobile: "9876543216", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01" },
+  { id: "00000000-0000-0000-0000-000000000001", name: "Arjun Mehta", email: "student@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023001", rollNo: "42", mobile: "9876543210", batch: "2023-27", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "arjun_2026" },
+  { id: "00000000-0000-0000-0000-000000000002", name: "Priya Sharma", email: "hosteller@demo.campusvoice.app", role: "hosteller", department: "Electronics", enrollmentNo: "EC2023015", rollNo: "15", mobile: "9876543211", batch: "2023-27", hostelName: "Hostel B - Girls", roomNumber: "B-204", trustPoints: 62, warningCount: 0, monthlyReportsUsed: 4, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "priya_2026" },
+  { id: "00000000-0000-0000-0000-000000000010", name: "Vikram Singh", email: "student2@demo.campusvoice.app", role: "student", department: "Mechanical", enrollmentNo: "ME2023009", rollNo: "09", mobile: "9876543220", batch: "2023-27", trustPoints: 45, warningCount: 0, monthlyReportsUsed: 1, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-18", password: "vikram_2026" },
+  { id: "00000000-0000-0000-0000-000000000011", name: "Ananya Iyer", email: "student3@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023045", rollNo: "45", mobile: "9876543221", batch: "2023-27", trustPoints: 38, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-20", password: "ananya_2026" },
+  { id: "00000000-0000-0000-0000-000000000012", name: "Rohan Das", email: "student4@demo.campusvoice.app", role: "student", department: "Civil", enrollmentNo: "CV2023022", rollNo: "22", mobile: "9876543222", batch: "2023-27", trustPoints: 25, warningCount: 0, monthlyReportsUsed: 3, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-22", password: "rohan_2026" },
+  { id: "00000000-0000-0000-0000-000000000003", name: "Dr. Ramesh Iyer", email: "faculty@demo.campusvoice.app", role: "faculty", department: "Computer Science", facultyId: "FAC-CS-012", mobile: "9876543212", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "ramesh_2026" },
+  { id: "00000000-0000-0000-0000-000000000013", name: "Dr. Sarah Khan", email: "faculty2@demo.campusvoice.app", role: "faculty", department: "Electronics", facultyId: "FAC-EC-008", mobile: "9876543223", trustPoints: 78, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-12", password: "sarah_2026" },
+  { id: "00000000-0000-0000-0000-000000000004", name: "Sunil Kumar", email: "staff@demo.campusvoice.app", role: "staff", staffId: "STF-MNT-005", mobile: "9876543213", assignedArea: "Main Academic Block, Science Block", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "sunil_2026" },
+  { id: "00000000-0000-0000-0000-000000000005", name: "Mrs. Kavita Nair", email: "warden@demo.campusvoice.app", role: "warden", mobile: "9876543214", assignedHostels: ["Hostel B - Girls", "Hostel C - PG"], trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "kavita_2026" },
+  { id: "00000000-0000-0000-0000-000000000006", name: "Rajesh Gupta", email: "admin@demo.campusvoice.app", role: "admin", mobile: "9876543215", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "00000000-0000-0000-0000-000000000007", name: "System Developer", email: "developer@demo.campusvoice.app", role: "developer", mobile: "9876543216", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
 ];
 
 export const DEFAULT_SETTINGS: SystemSettings = {
@@ -254,19 +254,70 @@ export const DEFAULT_SETTINGS: SystemSettings = {
     hosteller: 7,
     faculty: 99
   },
-  studentThreshold: 20,
+  studentThreshold: 25,
 };
 
+export const MOCK_ISSUES: Issue[] = [
+  {
+    id: "iss-001",
+    title: "Structural Crack in Academic Block Podium",
+    description: "Deep vertical crack observed near the main entrance pillar. High risk of moisture seepage and long-term structural instability.",
+    domain: "campus",
+    category: "Infrastructure",
+    building: "Main Academic Block",
+    floor: "Ground",
+    area: "Entrance Podium",
+    severity: "critical",
+    status: "assigned",
+    reporterId: "00000000-0000-0000-0000-000000000001",
+    reporterName: "Arjun Mehta",
+    imageUrl: "https://images.unsplash.com/photo-1541818160-b6e51f89389f?auto=format&fit=crop&q=80&w=800",
+    upvotes: 42,
+    downvotes: 2,
+    supports: 15,
+    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString(),
+    assignedStaffId: "00000000-0000-0000-0000-000000000004",
+    assignedStaffName: "Sunil Kumar"
+  },
+  {
+    id: "iss-002",
+    title: "Faulty Elevator Control in Library",
+    description: "Elevator B is stopping between floors and the emergency alarm is non-functional. Immediate technical intervention required.",
+    domain: "campus",
+    category: "Electrical",
+    building: "Library Building",
+    floor: "3rd",
+    area: "South Wing Elevator",
+    severity: "high",
+    status: "community_supported",
+    reporterId: "00000000-0000-0000-0000-000000000010",
+    reporterName: "Vikram Singh",
+    imageUrl: "https://images.unsplash.com/photo-1599424423961-0d36746011c7?auto=format&fit=crop&q=80&w=800",
+    upvotes: 18,
+    downvotes: 0,
+    supports: 5,
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString()
+  }
+];
+
+const INITIAL_AUDIT_LOGS: AuditLog[] = [
+  { id: "00000000-0000-4000-a000-000000000001", actorId: "00000000-0000-0000-0000-000000000007", actorName: "System Core", actorRole: "developer", action: "settings_update", targetEntity: "System", targetId: "00000000-0000-0000-0000-000000000000", details: "Synchronized geofence parameters with Supabase structural node.", timestamp: new Date(Date.now() - 3600000).toISOString() },
+  { id: "00000000-0000-4000-a000-000000000002", actorId: "00000000-0000-0000-0000-000000000006", actorName: "Rajesh Gupta", actorRole: "admin", action: "user_lock", targetEntity: "User", targetId: "00000000-0000-0000-0000-000000000002", details: "Administrative account suspension enforced for security protocol violation.", timestamp: new Date(Date.now() - 7200000).toISOString() },
+  { id: "00000000-0000-4000-a000-000000000003", actorId: "00000000-0000-0000-0000-000000000003", actorName: "Dr. Ramesh Iyer", actorRole: "faculty", action: "issue_endorse", targetEntity: "Issue", targetId: "00000000-0000-0000-0000-000000000000", details: "Protocol endorsement generated for mechanical failure in Science Block.", timestamp: new Date(Date.now() - 10800000).toISOString() }
+];
+
 // --- In-Memory State ---
-let _issues: Issue[] = [];
+let _issues: Issue[] = [...MOCK_ISSUES];
 let _trustHistory: TrustEntry[] = [];
 let _warnings: Warning[] = [];
 let _notifications: Notification[] = [];
 let _featureReleases: FeatureRelease[] = [];
-let _auditLogs: AuditLog[] = [];
+let _auditLogs: AuditLog[] = [...INITIAL_AUDIT_LOGS];
 let _settings: SystemSettings = { ...DEFAULT_SETTINGS };
 let _users: UserProfile[] = [...MOCK_USERS];
-let _idCounter = 1000;
+let _idCounter = 2000;
 
 function nextId() { 
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -311,35 +362,75 @@ _warnings = loadFromStorage("warnings", []);
 _notifications = loadFromStorage("notifications", []);
 _featureReleases = loadFromStorage("features", []);
 _auditLogs = loadFromStorage("audits", []);
+if (_auditLogs.length === 0) _auditLogs = [...INITIAL_AUDIT_LOGS];
+
+// Institutional Data Scrubbing: Remove logs with invalid legacy actorIds (fixes sync crashes)
+_auditLogs = _auditLogs.filter(entry => 
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.actorId) || 
+  entry.actorId.includes("-0000-0000-0000-")
+);
+
 _settings = loadFromStorage("settings", { ...DEFAULT_SETTINGS });
+// Ensure internal keys are present even if storage is missing some
+_settings = { ...DEFAULT_SETTINGS, ..._settings };
+
 _users = loadFromStorage("users", [...MOCK_USERS]);
+
+// Migration: ensure all users have passwords
+_users = _users.map(u => {
+  if (!u.password) {
+    const mockMatch = MOCK_USERS.find(m => m.id === u.id);
+    return { ...u, password: mockMatch?.password || `${u.name.toLowerCase().replace(/\s+/g, '')}_2026` };
+  }
+  return u;
+});
 
 export async function syncWithSupabase() {
   if (!IS_BROWSER) return;
   
   try {
-    const [
-      { data: issues },
-      { data: users },
-      { data: settings },
-      { data: notifications },
-      { data: trustHistory },
-      { data: warnings },
-      { data: auditLogs },
-      { data: featureReleases }
-    ] = await Promise.all([
-      supabase.from("issues").select("*"),
-      supabase.from("users").select("*"),
-      supabase.from("settings").select("*").maybeSingle(),
-      supabase.from("notifications").select("*"),
-      supabase.from("trust_history").select("*"),
-      supabase.from("warnings").select("*"),
-      supabase.from("audit_logs").select("*"),
-      supabase.from("feature_releases").select("*")
+    const safeQuery = async (query: any) => {
+      try {
+        const { data, error } = await query;
+        if (error) {
+          console.warn(`Query failed:`, error.message);
+          return { data: null, error };
+        }
+        return { data, error: null };
+      } catch (err) {
+        console.warn(`Query exception:`, err);
+        return { data: null, error: err };
+      }
+    };
+
+    const results = await Promise.all([
+      safeQuery(supabase.from("issues").select("*")),
+      safeQuery(supabase.from("profiles").select("*")),
+      safeQuery(supabase.from("settings").select("*").maybeSingle()),
+      safeQuery(supabase.from("notifications").select("*")),
+      safeQuery(supabase.from("trust_history").select("*")),
+      safeQuery(supabase.from("warnings").select("*")),
+      safeQuery(supabase.from("audit_logs").select("*")),
+      safeQuery(supabase.from("feature_releases").select("*"))
     ]);
 
+    const issues = results[0].data;
+    let users = results[1].data;
+    const settings = results[2].data;
+    const notifications = results[3].data;
+    const trustHistory = results[4].data;
+    const warnings = results[5].data;
+    const auditLogs = results[6].data;
+    const featureReleases = results[7].data;
+
+    // Fallback: try 'users' table if 'profiles' returned nothing
+    if (!users) {
+      const { data: fallback } = await supabase.from("users").select("*");
+      if (fallback) users = fallback;
+    }
+
     if (notifications) {
-      _notifications = notifications.map(n => ({
+      _notifications = notifications.map((n: any) => ({
         id: n.id,
         title: n.title,
         message: n.message,
@@ -353,7 +444,7 @@ export async function syncWithSupabase() {
     }
 
     if (trustHistory) {
-      _trustHistory = trustHistory.map(t => ({
+      _trustHistory = trustHistory.map((t: any) => ({
         id: t.id,
         userId: t.user_id,
         action: t.action,
@@ -363,7 +454,7 @@ export async function syncWithSupabase() {
     }
 
     if (warnings) {
-      _warnings = warnings.map(w => ({
+      _warnings = warnings.map((w: any) => ({
         id: w.id,
         userId: w.user_id,
         reason: w.reason,
@@ -374,8 +465,8 @@ export async function syncWithSupabase() {
       }));
     }
 
-    if (auditLogs) {
-      _auditLogs = auditLogs.map(l => ({
+    if (auditLogs && auditLogs.length > 0) {
+      _auditLogs = auditLogs.map((l: any) => ({
         id: l.id,
         actorId: l.actor_id,
         actorName: l.actor_name,
@@ -387,13 +478,37 @@ export async function syncWithSupabase() {
         timestamp: l.timestamp
       }));
     }
+    // If local has logs but Supabase is empty, seed Supabase with valid current _auditLogs
+    else if (_auditLogs.length > 0) {
+      _auditLogs.forEach(entry => {
+        // Skip entry if actorId is not a valid UUID (resolves syntax errors for legacy data)
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[4][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry.actorId);
+        if (!isUuid && entry.actorId.includes('-0000-0000-0000-')) {
+          // This is a valid system-assigned mock UUID, let it through
+        } else if (!isUuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.actorId)) {
+          return; 
+        }
+
+        supabase.from("audit_logs").upsert([{
+          id: entry.id,
+          actor_id: entry.actorId,
+          actor_name: entry.actorName,
+          actor_role: entry.actorRole,
+          action: entry.action,
+          target_entity: entry.targetEntity,
+          target_id: entry.targetId,
+          details: entry.details,
+          timestamp: entry.timestamp
+        }]).then(({ error }) => { if (error && error.code !== '23505') console.error("Initial audit sync error:", error.message); });
+      });
+    }
 
     if (featureReleases) {
       _featureReleases = featureReleases;
     }
 
     if (issues) {
-      _issues = issues.map(i => ({
+      _issues = issues.map((i: any) => ({
         id: i.id,
         title: i.title,
         description: i.description,
@@ -428,7 +543,7 @@ export async function syncWithSupabase() {
     }
 
     if (users) {
-      _users = users.map(u => ({
+      const dbUsers = users.map((u: any) => ({
         ...u,
         enrollmentNo: u.enrollment_no,
         rollNo: u.roll_no,
@@ -438,37 +553,43 @@ export async function syncWithSupabase() {
         facultyId: u.faculty_id,
         assignedArea: u.assigned_area,
         assignedHostels: u.assigned_hostels,
-        trustPoints: u.trust_points,
-        warningCount: u.warning_count,
-        monthlyReportsUsed: u.monthly_reports_used,
-        monthlyReportLimit: u.monthly_report_limit,
-        accountStatus: u.account_status,
-        createdAt: u.created_at,
+        trustPoints: u.trust_points ?? u.trustPoints,
+        warningCount: u.warning_count ?? u.warningCount,
+        monthlyReportsUsed: u.monthly_reports_used ?? u.monthlyReportsUsed,
+        monthlyReportLimit: u.monthly_report_limit ?? u.monthlyReportLimit,
+        accountStatus: u.account_status ?? u.accountStatus,
+        createdAt: u.created_at ?? u.createdAt,
         password: u.password,
-        passwordChangedAt: u.password_changed_at
+        passwordChangedAt: u.password_changed_at ?? u.passwordChangedAt
       }));
+      // Merge: keep locally-created users that haven't synced to DB yet
+      const dbIds = new Set(dbUsers.map((u: any) => u.id));
+      const localOnly = _users.filter(u => !dbIds.has(u.id));
+      _users = [...dbUsers, ...localOnly];
     }
 
     if (settings) {
-       _settings = {
-         ...DEFAULT_SETTINGS,
-         trustStartingPoints: settings.trust_starting_points,
-         monthlyReportLimit: settings.monthly_report_limit,
-         communityThreshold: settings.community_threshold,
-         duplicateWindowHours: settings.duplicate_window_hours,
-         warningThresholds: settings.warning_thresholds || DEFAULT_SETTINGS.warningThresholds,
-         trustRewards: settings.trust_rewards || DEFAULT_SETTINGS.trustRewards,
-         trustPenalties: settings.trust_penalties || DEFAULT_SETTINGS.trustPenalties,
-         realtimeProtocol: settings.realtime_protocol || DEFAULT_SETTINGS.realtimeProtocol,
-         visionAI: settings.vision_ai || DEFAULT_SETTINGS.visionAI,
-         geofenceEnforcement: settings.geofence_enforcement || DEFAULT_SETTINGS.geofenceEnforcement,
-         productionDebugging: settings.production_debugging || DEFAULT_SETTINGS.productionDebugging,
-         realtimeSocket: settings.realtime_socket || DEFAULT_SETTINGS.realtimeSocket,
-         protocolHardening: settings.protocol_hardening || DEFAULT_SETTINGS.protocolHardening,
-         geofenceRadius: settings.geofence_radius || DEFAULT_SETTINGS.geofenceRadius,
-         roleReportLimits: settings.role_report_limits || DEFAULT_SETTINGS.roleReportLimits,
-         studentThreshold: settings.student_threshold || DEFAULT_SETTINGS.studentThreshold,
-       };
+        _settings = {
+          ...DEFAULT_SETTINGS,
+          trustStartingPoints: settings.trust_starting_points ?? DEFAULT_SETTINGS.trustStartingPoints,
+          monthlyReportLimit: settings.monthly_report_limit ?? DEFAULT_SETTINGS.monthlyReportLimit,
+          communityThreshold: settings.community_threshold ?? DEFAULT_SETTINGS.communityThreshold,
+          duplicateWindowHours: settings.duplicate_window_hours ?? DEFAULT_SETTINGS.duplicateWindowHours,
+          warningThresholds: Array.isArray(settings.warning_thresholds) ? settings.warning_thresholds : (typeof settings.warning_thresholds === 'string' ? JSON.parse(settings.warning_thresholds) : DEFAULT_SETTINGS.warningThresholds),
+          trustRewards: Array.isArray(settings.trust_rewards) ? settings.trust_rewards : (typeof settings.trust_rewards === 'string' ? JSON.parse(settings.trust_rewards) : DEFAULT_SETTINGS.trustRewards),
+          trustPenalties: Array.isArray(settings.trust_penalties) ? settings.trust_penalties : (typeof settings.trust_penalties === 'string' ? JSON.parse(settings.trust_penalties) : DEFAULT_SETTINGS.trustPenalties),
+          realtimeProtocol: settings.realtime_protocol ?? DEFAULT_SETTINGS.realtimeProtocol,
+          visionAI: settings.vision_ai ?? DEFAULT_SETTINGS.visionAI,
+          geofenceEnforcement: settings.geofence_enforcement ?? DEFAULT_SETTINGS.geofenceEnforcement,
+          productionDebugging: settings.production_debugging ?? DEFAULT_SETTINGS.productionDebugging,
+          realtimeSocket: settings.realtime_socket ?? DEFAULT_SETTINGS.realtimeSocket,
+          protocolHardening: settings.protocol_hardening ?? DEFAULT_SETTINGS.protocolHardening,
+          geofenceRadius: settings.geofence_radius ?? DEFAULT_SETTINGS.geofenceRadius,
+          roleReportLimits: typeof settings.role_report_limits === 'object' ? settings.role_report_limits : (typeof settings.role_report_limits === 'string' ? JSON.parse(settings.role_report_limits) : DEFAULT_SETTINGS.roleReportLimits),
+          studentThreshold: settings.student_threshold ?? DEFAULT_SETTINGS.studentThreshold,
+        };
+    } else {
+      updateSettings(_settings);
     }
 
     // --- Active Realtime Subscriptions ---
@@ -505,9 +626,9 @@ export async function syncWithSupabase() {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'users' },
+        { event: '*', schema: 'public', table: 'profiles' },
         (payload) => {
-          console.log('Realtime User Update:', payload.eventType, payload.new);
+          console.log('Realtime Profile Update:', payload.eventType, payload.new);
           const raw = payload.new as any;
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const mapped: UserProfile = {
@@ -516,14 +637,13 @@ export async function syncWithSupabase() {
               hostelName: raw.hostel_name, roomNumber: raw.room_number,
               staffId: raw.staff_id, facultyId: raw.faculty_id,
               assignedArea: raw.assigned_area, assignedHostels: raw.assigned_hostels,
-              trustPoints: raw.trust_points, warningCount: raw.warning_count,
-              monthlyReportsUsed: raw.monthly_reports_used, monthlyReportLimit: raw.monthly_report_limit,
-              accountStatus: raw.account_status, createdAt: raw.created_at,
-              password: raw.password, passwordChangedAt: raw.password_changed_at
+              trustPoints: raw.trust_points ?? raw.trustPoints, warningCount: raw.warning_count ?? raw.warningCount,
+              monthlyReportsUsed: raw.monthly_reports_used ?? raw.monthlyReportsUsed, monthlyReportLimit: raw.monthly_report_limit ?? raw.monthlyReportLimit,
+              accountStatus: raw.account_status ?? raw.accountStatus, createdAt: raw.created_at ?? raw.createdAt,
+              password: raw.password, passwordChangedAt: raw.password_changed_at ?? raw.passwordChangedAt
             };
             const idx = _users.findIndex(u => u.id === mapped.id);
             if (idx >= 0) {
-              const oldUser = _users[idx];
               _users = [
                 ..._users.slice(0, idx),
                 { ...mapped },
@@ -548,14 +668,19 @@ export async function syncWithSupabase() {
           if (raw) {
             _settings = {
               ...DEFAULT_SETTINGS,
-              trustStartingPoints: raw.trust_starting_points,
-              monthlyReportLimit: raw.monthly_report_limit,
-              communityThreshold: raw.community_threshold,
-              duplicateWindowHours: raw.duplicate_window_hours,
+              trustStartingPoints: raw.trust_starting_points ?? DEFAULT_SETTINGS.trustStartingPoints,
+              monthlyReportLimit: raw.monthly_report_limit ?? DEFAULT_SETTINGS.monthlyReportLimit,
+              communityThreshold: raw.community_threshold ?? DEFAULT_SETTINGS.communityThreshold,
+              duplicateWindowHours: raw.duplicate_window_hours ?? DEFAULT_SETTINGS.duplicateWindowHours,
               warningThresholds: raw.warning_thresholds || DEFAULT_SETTINGS.warningThresholds,
               trustRewards: raw.trust_rewards || DEFAULT_SETTINGS.trustRewards,
               trustPenalties: raw.trust_penalties || DEFAULT_SETTINGS.trustPenalties,
-              geofenceRadius: raw.geofence_radius || DEFAULT_SETTINGS.geofenceRadius,
+              roleReportLimits: raw.role_report_limits || DEFAULT_SETTINGS.roleReportLimits,
+              studentThreshold: raw.student_threshold ?? DEFAULT_SETTINGS.studentThreshold,
+              visionAI: raw.vision_ai ?? DEFAULT_SETTINGS.visionAI,
+              realtimeProtocol: raw.realtime_protocol ?? DEFAULT_SETTINGS.realtimeProtocol,
+              geofenceEnforcement: raw.geofence_enforcement ?? DEFAULT_SETTINGS.geofenceEnforcement,
+              geofenceRadius: raw.geofence_radius ?? DEFAULT_SETTINGS.geofenceRadius,
             };
             notifyListeners();
             saveState();
@@ -595,7 +720,51 @@ export function updateIssueStatus(id: string, status: IssueStatus, staffId?: str
     issue.assignedStaffId = staffId;
     issue.assignedStaffName = staffName;
   }
-  if (status === "resolved") issue.resolvedAt = new Date().toISOString();
+  if (status === "resolved") {
+    issue.resolvedAt = new Date().toISOString();
+    
+    // Reward the reporter with Trust Points
+    const reporter = _users.find(u => u.id === issue.reporterId);
+    if (reporter) {
+       const rewardPoints = 15;
+       reporter.trustPoints = (reporter.trustPoints || 0) + rewardPoints;
+       
+       // Record in trust history
+       const entry = {
+         id: nextId(),
+         userId: reporter.id,
+         action: "reward",
+         points: rewardPoints,
+         timestamp: new Date().toISOString()
+       };
+       _trustHistory.unshift(entry);
+       
+       // Supabase Sync
+       supabase.from("trust_history").insert([{
+          id: entry.id,
+          user_id: entry.userId,
+          action: entry.action,
+          points: entry.points,
+          timestamp: entry.timestamp
+       }]).then(({ error }) => { if (error) console.error("Trust history sync error:", error); });
+
+       // Notify the student
+       addNotification({
+         id: nextId(),
+         title: "Incident Resolved",
+         message: `Status Update: The issue "${issue.title}" has been successfully resolved. You've earned +${rewardPoints} Trust Points!`,
+         type: "maintenance",
+         targetRole: reporter.role,
+         timestamp: new Date().toISOString(),
+         read: false,
+         ctaLabel: "View Report",
+         ctaUrl: "/dashboard/student/my-reports"
+       });
+       
+       saveState();
+       notifyListeners();
+    }
+  }
   
   supabase.from("issues")
     .update({ 
@@ -610,6 +779,24 @@ export function updateIssueStatus(id: string, status: IssueStatus, staffId?: str
 
   saveState();
   notifyListeners();
+  return issue;
+}
+
+export function escalateIssue(id: string, staffId: string, staffName: string): Issue | undefined {
+  const issue = updateIssueStatus(id, "assigned", staffId, staffName);
+  if (issue) {
+    addNotification({
+       id: nextId(),
+       title: "New High-Priority Escalation",
+       message: `Academic Supervisor escalated: "${issue.title}" to your queue for immediate attention.`,
+       type: "alert",
+       targetRole: "staff",
+       timestamp: new Date().toISOString(),
+       read: false,
+       ctaLabel: "View Assignment",
+       ctaUrl: `/dashboard/staff/campus-tasks`
+    });
+  }
   return issue;
 }
 
@@ -634,23 +821,62 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
   
   issue.updatedAt = new Date().toISOString();
   
-  if (issue.upvotes >= _settings.studentThreshold && issue.status === "community_review" && issue.domain === "campus") {
-    issue.status = "assigned";
-    // Notification for Staff
-    addNotification({
-      id: nextId(),
-      title: "Threshold Reached",
-      message: `A student report for ${issue.building} has reached ${_settings.studentThreshold} upvotes and is now escalated to staff.`,
-      type: "alert",
-      targetRole: "staff",
-      timestamp: new Date().toISOString(),
-      read: false
-    });
+  if (issue.upvotes >= _settings.studentThreshold && (issue.status === "community_review" || issue.status === "submitted")) {
+    // Social Momentum: Auto-Escalation to Staff
+    const availableStaff = _users.find(u => u.role === "staff");
+    if (availableStaff) {
+       issue.status = "assigned";
+       issue.assignedStaffId = availableStaff.id;
+       issue.assignedStaffName = availableStaff.name;
+       
+       // Notify Student
+       addNotification({
+         id: nextId(),
+         title: "High Momentum Escalation",
+         message: `Institutional Support: Your report "${issue.title}" received ${_settings.studentThreshold}+ upvotes and has been prioritized for staff attention.`,
+         type: "alert",
+         targetRole: "student",
+         timestamp: new Date().toISOString(),
+         read: false
+       });
+
+       // Notify Staff
+       addNotification({
+         id: nextId(),
+         title: "Community Prioritized Task",
+         message: `High momentum report: "${issue.title}" received ${_settings.studentThreshold}+ upvotes. Priority queue assignment activated.`,
+         type: "alert",
+         targetRole: "staff",
+         timestamp: new Date().toISOString(),
+         read: false,
+         ctaLabel: "Inspect Task",
+         ctaUrl: issue.domain === "hostel" ? "/dashboard/staff/hostel-tasks" : "/dashboard/staff/campus-tasks"
+       });
+       
+       // Notify Faculty (Academic Supervisor)
+       addNotification({
+         id: nextId(),
+         title: "Critical Community Alert",
+         message: `Incident "${issue.title}" is gaining significant traction (+25 upvotes). Infrastructure oversight requested.`,
+         type: "emergency",
+         targetRole: "faculty",
+         timestamp: new Date().toISOString(),
+         read: false,
+         ctaLabel: "View Watchlist",
+         ctaUrl: "/dashboard/faculty/issues"
+       });
+       
+       saveState();
+    }
   }
 
   // Warden Escalation for Hostels (10 Upvotes)
   if (issue.upvotes >= 10 && issue.status === "community_review" && issue.domain === "hostel") {
     issue.status = "assigned";
+    const warden = _users.find(u => u.role === "warden");
+    if (warden) {
+       issue.assignedStaffId = warden.id;
+    }
     addNotification({
       id: nextId(),
       title: "Critical Hub Escalation",
@@ -658,20 +884,24 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
       type: "alert",
       targetRole: "warden",
       timestamp: new Date().toISOString(),
-      read: false
+      read: false,
+      ctaLabel: "View Reports",
+      ctaUrl: "/dashboard/warden/reports"
     });
   }
-
+  
   supabase.from("issues")
     .update({ 
       upvotes: issue.upvotes, 
-      downvotes: issue.downvotes,
+      downvotes: issue.downvotes, 
       user_votes: issue.userVotes,
-      updated_at: issue.updatedAt,
-      status: issue.status
+      status: issue.status,
+      assigned_staff_id: issue.assignedStaffId,
+      assigned_staff_name: issue.assignedStaffName,
+      updated_at: issue.updatedAt 
     })
     .eq("id", id)
-    .then(({ error }) => { if (error) console.error("Supabase vote error:", error); });
+    .then(({ error }) => { if (error) console.error("Supabase vote update error:", error); });
 
   saveState();
   notifyListeners();
@@ -776,7 +1006,12 @@ export function addAuditLog(actorId: string, actorName: string, actorRole: UserR
   saveState();
 }
 export function getFeatureReleases() { return _featureReleases; }
-export function getNotifications(role?: UserRole) { return _notifications.filter(n => !n.targetRole || n.targetRole === "all" || n.targetRole === role); }
+export function getNotifications(role?: UserRole) { 
+  if (role === "admin" || role === "developer") {
+    return _notifications.filter(n => !n.targetRole || n.targetRole === "all" || n.targetRole === role || n.targetRole === "admin");
+  }
+  return _notifications.filter(n => !n.targetRole || n.targetRole === "all" || n.targetRole === role); 
+}
 export function getWarnings(userId: string) { return _warnings.filter(w => w.userId === userId); }
 export function getTrustHistory(userId: string) { return _trustHistory.filter(t => t.userId === userId); }
 export function getUsers(filter?: { role?: UserRole }) {
@@ -784,7 +1019,10 @@ export function getUsers(filter?: { role?: UserRole }) {
   return _users;
 }
 export function getSettings() { return _settings; }
-export function getAuditLogs() { return _auditLogs; }
+export function getAuditLogs() { 
+  if (!_auditLogs || _auditLogs.length === 0) return [...INITIAL_AUDIT_LOGS];
+  return _auditLogs;
+}
 
 export function markNotificationRead(id: string) {
   const notif = _notifications.find(n => n.id === id);
@@ -828,10 +1066,10 @@ export function toggleFeature(id: string) {
 export function updateSettings(data: Partial<SystemSettings>) {
   _settings = { ..._settings, ...data };
   
-  // Realtime Sync to Supabase
+  // Realtime Sync to Supabase - using valid UUID from schema default
   supabase.from("settings")
     .upsert([{
-      id: "singleton",
+      id: "00000000-0000-0000-0000-000000000000",
       monthly_report_limit: _settings.monthlyReportLimit,
       community_threshold: _settings.communityThreshold,
       duplicate_window_hours: _settings.duplicateWindowHours,
@@ -848,7 +1086,11 @@ export function updateSettings(data: Partial<SystemSettings>) {
       student_threshold: _settings.studentThreshold,
       role_report_limits: JSON.stringify(_settings.roleReportLimits)
     }], { onConflict: 'id' })
-    .then(({ error }) => { if (error) console.error("Supabase settings update error:", error); });
+    .then(({ error }) => { 
+      if (error) {
+        console.error("Supabase settings update error:", error.message, error.details);
+      }
+    });
 
   saveState();
   notifyListeners();
@@ -910,10 +1152,20 @@ export function updateUser(id: string, data: Partial<UserProfile>): UserProfile 
   if (data.password) dbData.password = data.password;
   if (data.passwordChangedAt) dbData.password_changed_at = data.passwordChangedAt;
 
-  supabase.from("users")
+  supabase.from("profiles")
     .update(dbData)
     .eq("id", id)
-    .then(({ error }) => { if (error) console.error("Supabase user update error:", error); });
+    .then(({ error }) => { 
+      if (error) {
+        console.error("Supabase user update error details:", {
+          id: id,
+          message: error.message,
+          hint: error.hint,
+          details: error.details,
+          code: error.code
+        });
+      }
+    });
 
   saveState();
   notifyListeners();
@@ -944,13 +1196,16 @@ export function addNotification(notif: Notification) {
 export function addUser(data: Omit<UserProfile, "id" | "createdAt" | "trustPoints" | "warningCount" | "monthlyReportsUsed" | "monthlyReportLimit" | "accountStatus">): UserProfile {
   const newUser: UserProfile = {
     ...data,
-    id: crypto.randomUUID(), // Assume crypto is available in modern browsers/Next.js
+    id: crypto.randomUUID(), 
     trustPoints: 50,
     warningCount: 0,
     monthlyReportsUsed: 0,
     monthlyReportLimit: 7,
     accountStatus: "active",
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    // Default password logic based on governance: name_2026
+    password: data.password || `${data.name.toLowerCase().replace(/\s+/g, '')}_2026`,
+    passwordChangedAt: new Date().toISOString()
   };
 
   _users.push(newUser);
@@ -977,13 +1232,23 @@ export function addUser(data: Omit<UserProfile, "id" | "createdAt" | "trustPoint
     monthly_report_limit: newUser.monthlyReportLimit,
     account_status: newUser.accountStatus,
     created_at: newUser.createdAt,
-    password: newUser.password || null,
-    password_changed_at: newUser.passwordChangedAt || null
+    password: newUser.password,
+    password_changed_at: newUser.passwordChangedAt
   };
 
-  supabase.from("users")
+  supabase.from("profiles")
     .insert([dbData])
-    .then(({ error }) => { if (error) console.error("Supabase user insert error:", error); });
+    .then(({ error }) => { 
+      if (error) {
+        console.error("Supabase user insert error details:", {
+          id: newUser.id,
+          message: error.message,
+          hint: error.hint,
+          details: error.details,
+          code: error.code
+        });
+      }
+    });
 
   saveState();
   notifyListeners();
@@ -1134,13 +1399,28 @@ export function addIssue(data: Omit<Issue, "id" | "status" | "upvotes" | "downvo
     .insert([insertPayload])
     .then(({ error }) => { 
       if (error) {
-        console.error("Supabase issue insert error:", error);
+        console.error("Supabase issue insert error details:", {
+          id: insertPayload.id,
+          message: error.message,
+          hint: error.hint,
+          details: error.details,
+          code: error.code,
+          payloadColumns: Object.keys(insertPayload)
+        });
       } else if (reporter) {
         // Also update user's report count in DB
-        supabase.from("users")
+        supabase.from("profiles")
           .update({ monthly_reports_used: reporter.monthlyReportsUsed })
           .eq("id", reporter.id)
-          .then(({ error: uError }) => { if (uError) console.error("User report count sync error:", uError); });
+          .then(({ error: uError }) => { 
+            if (uError) {
+              console.error("User report count sync error details:", {
+                userId: reporter.id,
+                message: uError.message,
+                code: uError.code
+              });
+            }
+          });
       }
     });
 

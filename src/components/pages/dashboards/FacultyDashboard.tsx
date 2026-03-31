@@ -1,13 +1,40 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { CommunityReports, Leaderboard } from "@/components/shared";
-import { BookOpen, CheckCircle2, Trophy, AlertTriangle, FileCheck } from "lucide-react";
+import { CommunityReports } from "@/components/shared";
+import { BookOpen, CheckCircle2, AlertTriangle, FileCheck, Shield, Trophy } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
+import { useState, useEffect } from "react";
+import { getIssueStats, getWarnings, subscribeToStore } from "@/lib/mock-data";
+
 export default function FacultyDashboard() {
   const { user } = useAuth();
+  const [stats, setStats] = useState({
+    academicReports: 0,
+    resolved: 0,
+    reputation: 0,
+    warnings: 0
+  });
+
+  const loadStats = () => {
+    if (!user) return;
+    const issueStats = getIssueStats();
+    const myWarnings = getWarnings(user.id).length;
+    setStats({
+      academicReports: issueStats.byCategory["Infrastructure"] || 0, // Mocking academic as infrastructure category for now
+      resolved: issueStats.byStatus["resolved"] || 0,
+      reputation: user.trustPoints || 0,
+      warnings: myWarnings
+    });
+  };
+
+  useEffect(() => {
+    loadStats();
+    const unsubscribe = subscribeToStore(loadStats);
+    return () => unsubscribe();
+  }, [user]);
 
   return (
     <div className="space-y-6 animate-fade-in w-full max-w-7xl mx-auto px-1 md:px-0 pb-10">
@@ -35,7 +62,7 @@ export default function FacultyDashboard() {
                </div>
              </div>
              <div>
-               <div className="text-3xl font-bold text-foreground">14</div>
+               <div className="text-3xl font-bold text-foreground">{stats.academicReports}</div>
                <div className="text-xs text-muted-foreground mt-1">Impacting classes</div>
              </div>
           </CardContent>
@@ -50,7 +77,7 @@ export default function FacultyDashboard() {
                </div>
              </div>
              <div>
-               <div className="text-3xl font-bold text-foreground">10</div>
+               <div className="text-3xl font-bold text-foreground">{stats.resolved}</div>
                <div className="text-xs text-muted-foreground mt-1">Issues closed</div>
              </div>
           </CardContent>
@@ -65,8 +92,8 @@ export default function FacultyDashboard() {
                </div>
              </div>
              <div>
-               <div className="text-3xl font-bold text-foreground">84</div>
-               <div className="text-xs text-muted-foreground mt-1">Leading contributor</div>
+               <div className="text-3xl font-bold text-foreground">{stats.reputation}</div>
+               <div className="text-xs text-muted-foreground mt-1">{stats.reputation > 50 ? "Leading contributor" : "Active contributor"}</div>
              </div>
           </CardContent>
         </Card>
@@ -80,26 +107,31 @@ export default function FacultyDashboard() {
                </div>
              </div>
              <div>
-               <div className="text-3xl font-bold text-foreground">0</div>
-               <div className="text-xs text-muted-foreground mt-1">Account in good standing</div>
+               <div className="text-3xl font-bold text-foreground">{stats.warnings}</div>
+               <div className="text-xs text-muted-foreground mt-1">{stats.warnings === 0 ? "Account in good standing" : "Active policy warnings"}</div>
              </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Main Grid: Reports & Leaderboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-         <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-sm overflow-hidden">
-            <div className="flex items-center gap-3 mb-6">
-               <h2 className="font-bold text-lg">Infrastructural Watchlist</h2>
+      {/* Main Grid: Reports (Full Width) */}
+      <div className="mt-6">
+         <div className="bg-card border border-border rounded-xl p-6 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between mb-8">
+               <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+                    <Shield className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-lg">Infrastructural Watchlist</h2>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">Critical Environment Oversight Node</p>
+                  </div>
+               </div>
+               <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-muted/30 border border-border/40 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  Live Sync Status: Stable
+               </div>
             </div>
             <CommunityReports />
-         </div>
-         <div className="bg-card border border-border rounded-xl p-6 shadow-sm overflow-hidden h-fit">
-            <div className="flex items-center gap-3 mb-6">
-               <h2 className="font-bold text-lg">Campus Leaderboard</h2>
-            </div>
-            <Leaderboard />
          </div>
       </div>
     </div>

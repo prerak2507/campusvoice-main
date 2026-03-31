@@ -11,9 +11,6 @@ node_modules
 dist
 dist-ssr
 *.local
-.next/
-out/
-build/
 
 # Editor directories and files
 .vscode/*
@@ -25,3 +22,8 @@ build/
 *.njsproj
 *.sln
 *.sw?
+
+# Next.js build output
+.next/
+out/
+build/

@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
 interface SystemTerminalProps {
   mode?: "telemetry" | "access" | "structure";
@@ -21,6 +24,13 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
   const [cpuUsage, setCpuUsage] = useState(24);
   const [memUsage, setMemUsage] = useState(45);
   const [netTraffic, setNetTraffic] = useState(12);
+  const [delegates, setDelegates] = useState([
+    { name: "Rajesh Gupta", role: "Root Admin", status: "Verified" },
+    { name: "System Developer", role: "Superuser", status: "Active" },
+    { name: "Vision AI Proxy", role: "Service Account", status: "Cloud-Bound" },
+  ]);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newDelegate, setNewDelegate] = useState({ name: "", role: "Superuser", status: "Active" });
 
   // Simulate live telemetry
   useEffect(() => {
@@ -187,7 +197,68 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                 <CardTitle className="text-lg font-bold">Privileged Identities</CardTitle>
                 <CardDescription>Review and manage root-level access credentials.</CardDescription>
               </div>
-              <Button size="sm" className="gap-2"><UserPlus className="w-4 h-4" /> Add Delegate</Button>
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" className="gap-2 bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 rounded-xl px-6">
+                    <UserPlus className="w-4 h-4" /> Add Delegate
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-2xl border-primary/20 rounded-[32px] overflow-hidden">
+                  <DialogHeader>
+                    <DialogTitle className="text-2xl font-black">Provision New Delegate</DialogTitle>
+                    <DialogDescription className="font-semibold text-muted-foreground">
+                      Assign root-level system privileges to a new principal.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-6 py-8">
+                    <div className="space-y-3">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Principal Name</Label>
+                      <Input 
+                        placeholder="Full Identity Name" 
+                        className="bg-muted/30 border-none h-14 rounded-2xl font-bold px-6 focus-visible:ring-primary/20"
+                        value={newDelegate.name}
+                        onChange={(e) => setNewDelegate({...newDelegate, name: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-3">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">System Role</Label>
+                      <select 
+                        className="w-full bg-muted/30 border-none h-14 rounded-2xl font-bold px-6 focus:outline-none appearance-none"
+                        value={newDelegate.role}
+                        onChange={(e) => setNewDelegate({...newDelegate, role: e.target.value})}
+                      >
+                        <option value="Superuser">Superuser</option>
+                        <option value="Auditor">System Auditor</option>
+                        <option value="Ops Lead">Operations Lead</option>
+                        <option value="Proxy">Service Proxy</option>
+                      </select>
+                    </div>
+                  </div>
+                  <DialogFooter className="sm:justify-start gap-4">
+                    <Button 
+                      className="flex-1 h-14 rounded-2xl font-black text-sm uppercase tracking-widest bg-primary text-white shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]"
+                      onClick={() => {
+                        if (!newDelegate.name) {
+                          toast.error("Handshake Failed", { description: "Principal name required for cryptographic signature." });
+                          return;
+                        }
+                        setDelegates([...delegates, { ...newDelegate, status: "Pending Sync" }]);
+                        setIsAddDialogOpen(false);
+                        setNewDelegate({ name: "", role: "Superuser", status: "Active" });
+                        toast.success("Identity Provisioned", {
+                          description: `${newDelegate.name} granted ${newDelegate.role} privileges.`,
+                          className: "rounded-2xl font-bold"
+                        });
+                      }}
+                    >
+                      Establish Connection
+                    </Button>
+                    <Button variant="outline" className="h-14 rounded-2xl font-black text-sm uppercase tracking-widest border-border/60" onClick={() => setIsAddDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -202,11 +273,7 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/30">
-                  {[
-                    { name: "Rajesh Gupta", role: "Root Admin", status: "Verified" },
-                    { name: "System Developer", role: "Superuser", status: "Active" },
-                    { name: "Vision AI Proxy", role: "Service Account", status: "Cloud-Bound" },
-                  ].map((user, i) => (
+                  {delegates.map((user, i) => (
                     <tr key={i} className="hover:bg-muted/10 transition-colors">
                       <td className="px-6 py-4 font-semibold">{user.name}</td>
                       <td className="px-6 py-4">
@@ -218,7 +285,17 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-500/10 h-7 text-[10px] uppercase font-bold">Revoke</Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-red-500 hover:text-red-600 hover:bg-red-500/10 h-7 text-[10px] uppercase font-bold"
+                          onClick={() => {
+                            setDelegates(delegates.filter((_, idx) => idx !== i));
+                            toast.warning("Access Revoked", { description: `Credentials for ${user.name} have been purged.` });
+                          }}
+                        >
+                          Revoke
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -246,7 +323,13 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                      </div>
                      <Switch 
                        checked={(getSettings() as any)[item.id]} 
-                       onCheckedChange={(checked) => updateSettings({ [item.id]: checked })}
+                       onCheckedChange={(checked) => {
+                         updateSettings({ [item.id]: checked });
+                         toast.success(`${item.title} Updated`, {
+                           description: `System protocol '${item.id}' state synchronized to: ${checked ? 'ACTIVE' : 'INACTIVE'}`,
+                           className: "rounded-[20px] font-bold"
+                         });
+                       }}
                      />
                    </div>
                    <h3 className="font-bold text-foreground mb-1">{item.title}</h3>
@@ -271,7 +354,10 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                     <Input 
                       type="number" 
                       value={getSettings().roleReportLimits.student} 
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, student: parseInt(e.target.value) || 0 } })}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, student: parseInt(e.target.value) || 0 } });
+                        if (parseInt(e.target.value)) toast.info("Report Limit Adjusted", { description: `Student report bandwidth reallocated.` });
+                      }}
                       className="bg-muted/30 border-none font-black h-12 rounded-xl"
                     />
                   </div>
@@ -282,7 +368,10 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                     <Input 
                       type="number" 
                       value={getSettings().roleReportLimits.hosteller} 
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, hosteller: parseInt(e.target.value) || 0 } })}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, hosteller: parseInt(e.target.value) || 0 } });
+                        if (parseInt(e.target.value)) toast.info("Report Limit Adjusted", { description: `Hosteller report bandwidth reallocated.` });
+                      }}
                       className="bg-muted/30 border-none font-black h-12 rounded-xl"
                     />
                   </div>
@@ -293,7 +382,10 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                     <Input 
                       type="number" 
                       value={getSettings().roleReportLimits.faculty} 
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, faculty: parseInt(e.target.value) || 0 } })}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        updateSettings({ roleReportLimits: { ...getSettings().roleReportLimits, faculty: parseInt(e.target.value) || 0 } });
+                        if (parseInt(e.target.value)) toast.info("Report Limit Adjusted", { description: `Faculty report bandwidth reallocated.` });
+                      }}
                       className="bg-muted/30 border-none font-black h-12 rounded-xl"
                     />
                   </div>
@@ -304,7 +396,10 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                     <Input 
                       type="number" 
                       value={getSettings().studentThreshold}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSettings({ studentThreshold: parseInt(e.target.value) || 0 })}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        updateSettings({ studentThreshold: parseInt(e.target.value) || 0 });
+                        toast.info("Escalation Parameter Sync", { description: "Threshold updated for auto-staff allocation." });
+                      }}
                       className="bg-muted/30 border-none font-black h-12 rounded-xl text-primary"
                     />
                   </div>

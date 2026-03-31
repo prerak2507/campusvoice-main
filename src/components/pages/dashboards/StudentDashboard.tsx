@@ -24,19 +24,23 @@ export default function StudentDashboard() {
     reported: 0,
     resolved: 0,
     reputation: 0,
+    warnings: 0,
   });
 
   const loadData = () => {
     if (!user) return;
+    const { getIssues, getWarnings } = require("@/lib/mock-data"); // Dynamic import to avoid cycles if any
     const allIssues = getIssues();
-    const myIssues = allIssues.filter(i => i.reporterId === user.id);
-    const resolved = myIssues.filter(i => i.status === "resolved").length;
+    const myIssues = allIssues.filter((i: any) => i.reporterId === user.id);
+    const resolved = myIssues.filter((i: any) => i.status === "resolved").length;
+    const myWarnings = getWarnings(user.id).length;
     
     setIssues(myIssues.slice(0, 5));
     setStats({
       reported: myIssues.length,
       resolved,
       reputation: user.trustPoints || 0,
+      warnings: myWarnings,
     });
   };
 
@@ -179,7 +183,7 @@ export default function StudentDashboard() {
                        </p>
 
                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" /> {issue.building} {issue.room && `- ${issue.room}`}
+                          <MapPin className="h-3.5 w-3.5 shrink-0" /> {issue.building} {issue.area && `- ${issue.area}`}
                        </div>
 
                        <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-4 border-t border-border/50 gap-4">

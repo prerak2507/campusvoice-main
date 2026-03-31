@@ -11,11 +11,22 @@ import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 
 export const FeatureConsole = () => {
-  const [features, setFeatures] = useState<FeatureRelease[]>(() => getFeatureReleases());
+  const [features, setFeatures] = useState<FeatureRelease[]>(() => {
+    const all = getFeatureReleases();
+    // Deduplicate by title — keep the latest entry
+    const seen = new Map<string, FeatureRelease>();
+    for (const f of all) {
+      seen.set(f.title, f);
+    }
+    return Array.from(seen.values());
+  });
 
   const handleToggle = (id: string, title: string, currentState: boolean) => {
     toggleFeature(id);
-    setFeatures([...getFeatureReleases()]);
+    const all = getFeatureReleases();
+    const seen = new Map<string, FeatureRelease>();
+    for (const f of all) seen.set(f.title, f);
+    setFeatures(Array.from(seen.values()));
     
     if (!currentState) {
       toast.success("Protocol Deployed", {
@@ -99,7 +110,7 @@ export const FeatureConsole = () => {
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Permitted Sub-Nodes</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {feature.targetRoles.map((role: UserRole) => (
+                    {(feature.targetRoles || []).map((role: UserRole) => (
                       <Badge key={role} variant="outline" className={`capitalize shadow-sm border ${roleColors[role]}`}>
                         <Shield className="w-3 h-3 mr-1 opacity-50" />
                         {role}

@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   addIssue, BUILDINGS, CAMPUS_CATEGORIES, HOSTEL_CATEGORIES,
-  IssueDomain, IssueSeverity, getUsers, penalizeUser, getSettings
+  IssueDomain, IssueSeverity, getUsers, penalizeUser, getSettings, updateUser
 } from "@/lib/mock-data";
 import { Upload, Send, ImageIcon, Sparkles, Loader2, AlertCircle, CheckCircle2, AlertTriangle, ShieldAlert, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -97,7 +97,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
   const currentUser = freshUsers.find(u => u.id === user?.id);
   const settings = getSettings();
   const isFaculty = currentUser?.role === "faculty";
-  const roleLimit = isFaculty ? 999 : (settings.roleReportLimits[currentUser?.role || "student"] || settings.monthlyReportLimit);
+  const roleLimit = isFaculty ? 999 : ((settings?.roleReportLimits?.[currentUser?.role || "student"]) || settings?.monthlyReportLimit || 7);
   const reportsLeft = currentUser ? Math.max(0, roleLimit - currentUser.monthlyReportsUsed) : 0;
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

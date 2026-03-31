@@ -117,12 +117,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await syncWithSupabase();
     
     const freshUsers = getUsers();
+    const targetId = userId.toLowerCase().trim();
     const dbUser = freshUsers.find(u => {
       const emailPrefix = u.email.toLowerCase().split("@")[0];
-      const targetId = userId.toLowerCase();
       return (
         u.email.toLowerCase() === targetId || 
         emailPrefix === targetId ||
+        u.name.toLowerCase() === targetId ||
         (u.enrollmentNo && u.enrollmentNo.toLowerCase() === targetId) ||
         (u.staffId && u.staffId.toLowerCase() === targetId) ||
         (u.id.toLowerCase() === targetId)
@@ -132,6 +133,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!dbUser) {
       setIsLoading(false);
       throw new Error("Invalid User ID or password. Check your identity tokens.");
+    }
+
+    // Block suspended accounts
+    if (dbUser.accountStatus === "suspended") {
+      setIsLoading(false);
+      throw new Error("Account Suspended: Your access has been revoked by an administrator.");
     }
 
     const expectedPassword = dbUser.password || "demo123";

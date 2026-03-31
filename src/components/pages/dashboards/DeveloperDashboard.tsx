@@ -2,9 +2,13 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { AuditLogViewer, DataManagement } from "@/components/shared";
-import { Server, Activity, AlertCircle, Database, TerminalSquare } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Server, Activity, AlertCircle, Database, TerminalSquare, Globe, MapPin, Box, Layers3, Zap } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
 
 export default function DeveloperDashboard() {
   const { user } = useAuth();
@@ -85,6 +89,37 @@ export default function DeveloperDashboard() {
              </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Spatial Orchestration Hub */}
+      <div className="mt-8">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+          <Layers3 className="h-5 w-5 text-primary" /> Spatial Orchestration Hub
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { title: "Pulse", desc: "Heatmap Telemetry", icon: MapPin, color: "text-red-500", bg: "bg-red-500/10", url: "/dashboard/developer/pulse" },
+            { title: "Geofence", desc: "Boundary Protocol", icon: Globe, color: "text-blue-500", bg: "bg-blue-500/10", url: "/dashboard/developer/geofence" },
+            { title: "Structural", desc: "Building Hierarchy", icon: Box, color: "text-amber-500", bg: "bg-amber-500/10", url: "/dashboard/developer/structural" },
+            { title: "Asset", desc: "Infrastructure Nodes", icon: Database, color: "text-emerald-500", bg: "bg-emerald-500/10", url: "/dashboard/developer/asset" },
+          ].map((node) => (
+            <Link key={node.title} href={node.url}>
+              <Card className="hover:border-primary/50 transition-all cursor-pointer group bg-card/60 backdrop-blur-sm border-border/50">
+                <CardContent className="p-5">
+                  <div className="flex items-center gap-4">
+                    <div className={cn("p-2.5 rounded-xl transition-all group-hover:scale-110", node.bg, node.color)}>
+                      <node.icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-sm">{node.title}</h3>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold">{node.desc}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Main Grid: Data & Logs */}

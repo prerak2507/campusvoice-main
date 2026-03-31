@@ -15,8 +15,22 @@ export function Verification() {
   const [issues, setIssues] = useState<Issue[]>(() => 
     getIssues({}).filter(i => (i.status === "assigned" || i.status === "in_progress") && (!i.assignedStaffId || i.assignedStaffId === user?.id))
   );
+  const [proofs, setProofs] = useState<Record<string, string>>({});
+
+  const handleUploadProof = (id: string) => {
+    // Mock image upload
+    setProofs(prev => ({ ...prev, [id]: "https://images.unsplash.com/photo-1581092921461-7d15cb8900ed?auto=format&fit=crop&q=80&w=800" }));
+    toast.success("Forensic Evidence Captured", {
+      description: "Visual proof recorded. Resolution protocol authorized.",
+      className: "rounded-[24px] border-primary/20 bg-primary/5 font-black uppercase text-[10px]"
+    });
+  };
 
   const handleResolve = (id: string) => {
+    if (!proofs[id]) {
+      toast.error("Protocol Deviation", { description: "Resolution requires visual verification proof." });
+      return;
+    }
     updateIssueStatus(id, "resolved", user?.id, user?.name);
     setIssues(prev => prev.filter(i => i.id !== id));
     toast.success("Maintenance Protocol Completed", {
@@ -88,15 +102,36 @@ export function Verification() {
                   </div>
 
                   <div className="w-full lg:w-[320px] space-y-4">
-                    <div className="aspect-video rounded-2xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center gap-3 bg-muted/10 group-hover:border-primary/40 transition-colors cursor-pointer relative overflow-hidden group/upload">
-                       <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/upload:opacity-100 transition-opacity" />
-                       <Camera className="h-8 w-8 text-muted-foreground group-hover/upload:text-primary transition-colors" />
-                       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover/upload:text-primary">Capture Proof Image</span>
+                    <div 
+                      className={cn(
+                        "aspect-video rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-3 transition-colors cursor-pointer relative overflow-hidden group/upload",
+                        proofs[issue.id] ? "border-emerald-500/40 bg-emerald-500/5 shadow-inner" : "border-border/60 bg-muted/10 group-hover:border-primary/40"
+                      )}
+                      onClick={() => handleUploadProof(issue.id)}
+                    >
+                       {proofs[issue.id] ? (
+                         <>
+                           <img src={proofs[issue.id]} className="absolute inset-0 h-full w-full object-cover" />
+                           <div className="absolute inset-0 bg-emerald-900/40 flex items-center justify-center">
+                              <CheckCircle className="h-10 w-10 text-white" />
+                           </div>
+                         </>
+                       ) : (
+                         <>
+                           <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/upload:opacity-100 transition-opacity" />
+                           <Camera className="h-8 w-8 text-muted-foreground group-hover/upload:text-primary transition-colors" />
+                           <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover/upload:text-primary">Capture Proof Image</span>
+                         </>
+                       )}
                     </div>
 
                     <Button 
-                      className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-black text-xs uppercase tracking-[0.2em] shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
+                      className={cn(
+                        "w-full h-14 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-lg transition-all hover:scale-[1.02] flex items-center justify-center gap-2",
+                        proofs[issue.id] ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" : "bg-muted text-muted-foreground cursor-not-allowed"
+                      )}
                       onClick={() => handleResolve(issue.id)}
+                      disabled={!proofs[issue.id]}
                     >
                       <CheckCircle className="h-4 w-4" /> Finalize Verification
                     </Button>

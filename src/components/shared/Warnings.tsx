@@ -125,36 +125,40 @@ export function Warnings() {
               </div>
             ) : (
               <div className="divide-y divide-border/20">
-                {warnings.map((warning) => (
-                  <div key={warning.id} className="group p-8 hover:bg-muted/10 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex items-start gap-5">
-                       <div className="w-12 h-12 rounded-2xl bg-destructive/10 flex items-center justify-center flex-shrink-0 text-destructive shadow-sm group-hover:scale-110 transition-transform">
-                          <AlertTriangle className="h-6 w-6" />
-                       </div>
-                       <div className="space-y-1">
-                          <div className="flex items-center gap-3">
-                             <Badge variant="destructive" className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border-none">
-                                {warning.severity}_LEVEL_INCIDENT
-                             </Badge>
-                             <span className="text-[10px] font-black text-muted-foreground/40 tabular-nums uppercase tracking-widest font-mono">
-                               ID: {warning.id.substring(0, 8)}
-                             </span>
+                {warnings
+                  .sort((a, b) => new Date(b.issuedAt).getTime() - new Date(a.issuedAt).getTime())
+                  .slice(0, 1)
+                  .map((warning) => (
+                    <div key={warning.id} className="group p-8 hover:bg-muted/10 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-6">
+                      <div className="flex items-start gap-5">
+                         <div className="w-12 h-12 rounded-2xl bg-destructive/10 flex items-center justify-center flex-shrink-0 text-destructive shadow-sm group-hover:scale-110 transition-transform">
+                            <AlertTriangle className="h-6 w-6" />
+                         </div>
+                         <div className="space-y-1">
+                            <div className="flex items-center gap-3">
+                               <Badge variant="destructive" className="text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border-none">
+                                  {warning.severity}_LEVEL_INCIDENT
+                               </Badge>
+                               <span className="text-[10px] font-black text-muted-foreground/40 tabular-nums uppercase tracking-widest font-mono">
+                                  ID: {warning.id.substring(0, 8)}
+                               </span>
+                            </div>
+                            <h4 className="text-lg font-black text-foreground tracking-tight group-hover:text-destructive transition-colors">{warning.reason}</h4>
+                            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-2">
+                               <Fingerprint className="h-3 w-3 text-primary/40" /> Issued by {warning.issuedBy} · Authority Node
+                            </p>
+                         </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground bg-muted/20 px-4 py-2 rounded-xl">
+                             <History className="h-3.5 w-3.5" /> Latest Violation: {new Date(warning.issuedAt).toLocaleDateString()}
                           </div>
-                          <h4 className="text-lg font-black text-foreground tracking-tight group-hover:text-destructive transition-colors">{warning.reason}</h4>
-                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-2 flex items-center gap-2">
-                             <Fingerprint className="h-3 w-3 text-primary/40" /> Issued by {warning.issuedBy} · Authority Node
-                          </p>
-                       </div>
+                      </div>
                     </div>
-                    <div className="flex flex-col items-end gap-2">
-                        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground bg-muted/20 px-4 py-2 rounded-xl">
-                           <History className="h-3.5 w-3.5" /> {new Date(warning.issuedAt).toLocaleDateString()}
-                        </div>
-                    </div>
-                  </div>
                 ))}
               </div>
             )}
+
           </CardContent>
         </Card>
       </div>

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { UserProfile, UserRole, ROLE_LABELS } from "@/types/roles";
 import { getUsers, updateUser, addUser, subscribeToStore } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
-import { Search, UserCheck, Shield, ShieldOff, Lock, Unlock, Users, Key, MoreVertical, Plus, Upload, UserPlus } from "lucide-react";
+import { Search, UserCheck, Shield, ShieldOff, Lock, Unlock, Users, Key, MoreVertical, Plus, Upload, UserPlus, Eye, EyeOff, RotateCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,20 @@ export const UserManager = () => {
   const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
+  const [showPasswords, setShowPasswords] = useState(false);
   
   // Add User State
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [newUserName, setNewUserName] = useState("");
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState<UserRole>("student");
+  const [newUserPassword, setNewUserPassword] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset Password State
+  const [isResetPwdOpen, setIsResetPwdOpen] = useState(false);
+  const [resetPwdUser, setResetPwdUser] = useState<UserProfile | null>(null);
+  const [resetPwdValue, setResetPwdValue] = useState("");
 
   const loadUsers = () => {
     setUsers(getUsers());
@@ -63,14 +70,28 @@ export const UserManager = () => {
   const handleStatusToggle = (userId: string, currentStatus: string) => {
     const newStatus = currentStatus === "active" ? "suspended" : "active";
     updateUser(userId, { accountStatus: newStatus as any });
+    toast(newStatus === 'suspended' ? 'Account Locked' : 'Account Restored', {
+      description: `Account has been ${newStatus === 'suspended' ? 'locked — user cannot login' : 'unlocked — access restored'}.`,
+    });
   };
 
   const handleRoleChange = (newRole: UserRole) => {
     if (selectedUser) {
       updateUser(selectedUser.id, { role: newRole });
       setIsRoleDialogOpen(false);
+      toast.success("Role Updated", { description: `${selectedUser.name} is now a ${ROLE_LABELS[newRole]}.` });
       setSelectedUser(null);
     }
+  };
+
+  const handleResetPassword = () => {
+    if (!resetPwdUser) return;
+    const newPwd = resetPwdValue.trim() || `${resetPwdUser.name.toLowerCase().replace(/\s+/g, '')}_2026`;
+    updateUser(resetPwdUser.id, { password: newPwd, passwordChangedAt: new Date().toISOString() });
+    toast.success("Password Reset", { description: `${resetPwdUser.name}'s password has been updated.` });
+    setIsResetPwdOpen(false);
+    setResetPwdUser(null);
+    setResetPwdValue("");
   };
 
   const handleAddUser = () => {
@@ -80,18 +101,24 @@ export const UserManager = () => {
     }
     const existingUser = getUsers().find(u => u.email.toLowerCase() === newUserEmail.trim().toLowerCase());
     if (existingUser) {
-      updateUser(existingUser.id, { name: newUserName.trim(), role: newUserRole });
-      toast.success("Identity Updated", { description: `${newUserName}'s role updated to ${newUserRole}.` });
+      updateUser(existingUser.id, { 
+        name: newUserName.trim(), 
+        role: newUserRole,
+        password: newUserPassword.trim() || undefined
+      });
+      toast.success("Identity Updated", { description: `${newUserName}'s role updated to ${ROLE_LABELS[newUserRole]}.` });
     } else {
       addUser({
         name: newUserName.trim(),
         email: newUserEmail.trim(),
-        role: newUserRole
+        role: newUserRole,
+        password: newUserPassword.trim() || undefined
       });
-      toast.success("User Added", { description: `${newUserName} has been registered as ${newUserRole}.` });
+      toast.success("User Created", { description: `${newUserName} registered as ${ROLE_LABELS[newUserRole]}. Password: ${newUserPassword.trim() || newUserName.trim().toLowerCase().replace(/\s+/g, '') + '_2026'}` });
     }
     setNewUserName("");
     setNewUserEmail("");
+    setNewUserPassword("");
     setNewUserRole("student");
     setIsAddUserOpen(false);
   };
@@ -107,13 +134,11 @@ export const UserManager = () => {
         const lines = text.split("\n").filter(line => line.trim().length > 0);
         let addedCount = 0;
         
-        // Skip header row
         for(let i = 1; i < lines.length; i++) {
             const [name, email, role] = lines[i].split(",").map(s => s.trim());
             if (name && email && role) {
-                // Prevent admins from bulk-adding developers
                 const cleanRole = role.toLowerCase() as UserRole;
-                if (currentUser?.role === 'admin' && cleanRole === 'developer') continue;
+                if (currentUser?.role === 'admin' && (cleanRole === 'developer' || cleanRole === 'admin')) continue;
                 
                 const existingUser = getUsers().find(u => u.email.toLowerCase() === email.toLowerCase());
                 if (existingUser) {
@@ -143,14 +168,19 @@ export const UserManager = () => {
     developer: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700"
   };
 
-  const AVAILABLE_ROLES: UserRole[] = ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
+  // Admin cannot assign admin or developer
+  const ASSIGNABLE_ROLES: UserRole[] = currentUser?.role === 'admin' 
+    ? ["student", "hosteller", "faculty", "staff", "warden"]
+    : ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
+  
+  const FILTER_ROLES: UserRole[] = ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-foreground">Identity Management</h1>
-          <p className="text-muted-foreground mt-1 text-sm font-medium">Control institutional access and role assignments.</p>
+          <p className="text-muted-foreground mt-1 text-sm font-medium">Control institutional access, credentials, and role assignments.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Badge variant="outline" className="px-4 py-2 flex items-center gap-2 border-primary/20 bg-primary/5 text-primary rounded-xl">
@@ -187,11 +217,9 @@ export const UserManager = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <div className="flex flex-wrap gap-2 w-full md:w-auto">
-              {(["all", ...AVAILABLE_ROLES]).map((role) => {
-                // Hide Developer from filters if Admin
+            <div className="flex flex-wrap gap-2 w-full md:w-auto items-center">
+              {(["all", ...FILTER_ROLES] as const).map((role) => {
                 if (currentUser?.role === 'admin' && role === 'developer') return null;
-
                 return (
                   <Badge
                     key={role}
@@ -199,10 +227,20 @@ export const UserManager = () => {
                     className={`cursor-pointer transition-colors hover:bg-muted ${roleFilter === role ? "bg-primary text-primary-foreground hover:bg-primary/90 border-transparent shadow-sm" : "border-border/50 text-muted-foreground"}`}
                     onClick={() => setRoleFilter(role as any)}
                   >
-                    {ROLE_LABELS[role as UserRole] || role.charAt(0).toUpperCase() + role.slice(1)}
+                    {role === "all" ? "All" : ROLE_LABELS[role as UserRole] || role}
                   </Badge>
                 );
               })}
+              {/* Toggle passwords visibility */}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="gap-1.5 text-xs ml-2 h-7"
+                onClick={() => setShowPasswords(!showPasswords)}
+              >
+                {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showPasswords ? "Hide" : "Show"} Passwords
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -213,6 +251,7 @@ export const UserManager = () => {
                 <tr>
                   <th className="px-6 py-4 font-semibold">User Details</th>
                   <th className="px-6 py-4 font-semibold">Role & Access</th>
+                  <th className="px-6 py-4 font-semibold">Password</th>
                   <th className="px-6 py-4 font-semibold">Trust Score</th>
                   <th className="px-6 py-4 font-semibold">Status</th>
                   <th className="px-6 py-4 font-semibold text-right">Actions</th>
@@ -220,8 +259,7 @@ export const UserManager = () => {
               </thead>
               <tbody className="divide-y divide-border/50">
                 {filteredUsers.map((u) => {
-                  // Prevent Admin from modifying Developer
-                  const canModify = !(currentUser?.role === 'admin' && u.role === 'developer');
+                  const canModify = !(currentUser?.role === 'admin' && (u.role === 'developer' || u.role === 'admin' && u.id !== currentUser?.id));
 
                   return (
                     <tr key={u.id} className="hover:bg-muted/10 transition-colors group">
@@ -243,6 +281,11 @@ export const UserManager = () => {
                         </Badge>
                       </td>
                       <td className="px-6 py-4">
+                        <code className="text-xs font-mono bg-muted/30 px-2 py-1 rounded border border-border/50">
+                          {showPasswords ? (u.password || "demo123") : "••••••••"}
+                        </code>
+                      </td>
+                      <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <div className="h-2 w-16 bg-muted rounded-full overflow-hidden">
                             <div 
@@ -260,7 +303,7 @@ export const UserManager = () => {
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800 flex items-center gap-1 w-fit shadow-sm">
-                            <ShieldOff className="w-3 h-3" /> Suspended
+                            <ShieldOff className="w-3 h-3" /> Locked
                           </Badge>
                         )}
                       </td>
@@ -273,7 +316,7 @@ export const UserManager = () => {
                                 <MoreVertical className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48 bg-card/95 backdrop-blur-xl border border-border/50 shadow-xl">
+                            <DropdownMenuContent align="end" className="w-52 bg-card/95 backdrop-blur-xl border border-border/50 shadow-xl">
                               <DropdownMenuLabel className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">Account Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator className="bg-border/50" />
                               <DropdownMenuItem 
@@ -284,22 +327,34 @@ export const UserManager = () => {
                                 }}
                               >
                                 <Key className="w-4 h-4 text-primary" />
-                                <span>Modify Role Access</span>
+                                <span>Change Role</span>
                               </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="cursor-pointer gap-2 hover:bg-amber-500/10 transition-colors focus:bg-amber-500/10 text-amber-600"
+                                onClick={() => {
+                                  setResetPwdUser(u);
+                                  setResetPwdValue("");
+                                  setIsResetPwdOpen(true);
+                                }}
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                                <span>Reset Password</span>
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator className="bg-border/50" />
                               <DropdownMenuItem 
                                 className={`cursor-pointer gap-2 transition-colors ${u.accountStatus === 'active' ? 'text-red-600 hover:bg-red-500/10 focus:bg-red-500/10 focus:text-red-600' : 'text-emerald-600 hover:bg-emerald-500/10 focus:bg-emerald-500/10 focus:text-emerald-600'}`}
                                  onClick={() => handleStatusToggle(u.id, u.accountStatus || "active")}
                               >
                                 {u.accountStatus === "active" ? (
-                                  <><Lock className="w-4 h-4" /><span>Suspend Account</span></>
+                                  <><Lock className="w-4 h-4" /><span>Lock Account</span></>
                                 ) : (
-                                  <><Unlock className="w-4 h-4" /><span>Restore Access</span></>
+                                  <><Unlock className="w-4 h-4" /><span>Unlock Account</span></>
                                 )}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         ) : (
-                          <span className="text-xs text-muted-foreground uppercase tracking-widest font-black opacity-50"><Lock className="w-3 h-3 inline-block" /> Locked</span>
+                          <span className="text-xs text-muted-foreground uppercase tracking-widest font-black opacity-50"><Lock className="w-3 h-3 inline-block" /> Protected</span>
                         )}
                       </td>
                     </tr>
@@ -307,7 +362,7 @@ export const UserManager = () => {
                 })}
                 {filteredUsers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
                       <div className="flex flex-col items-center justify-center gap-3">
                         <Users className="w-8 h-8 opacity-20" />
                         <p className="text-sm font-medium">No identities match your search criteria.</p>
@@ -329,34 +384,44 @@ export const UserManager = () => {
               <UserPlus className="w-5 h-5 text-primary" /> Register New Identity
             </DialogTitle>
             <DialogDescription className="font-medium">
-              Create a new user node on the governance network.
+              Create a new user on the platform. They can login immediately.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-foreground/70">Full Name</label>
+              <label className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Full Name</label>
               <Input placeholder="E.g. John Doe" value={newUserName} onChange={e => setNewUserName(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-foreground/70">Institutional Email</label>
+              <label className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Email</label>
               <Input placeholder="E.g. john@campus.edu" type="email" value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-bold text-foreground/70">Initial Role Assignment</label>
+              <label className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Password (Optional)</label>
+              <div className="relative">
+                <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50" />
+                <Input 
+                  placeholder={`Defaults to ${newUserName.trim() ? newUserName.trim().toLowerCase().replace(/\s+/g, '') + '_2026' : 'name_2026'}`}
+                  className="pl-9" 
+                  value={newUserPassword} 
+                  onChange={e => setNewUserPassword(e.target.value)} 
+                />
+              </div>
+              <p className="text-[10px] text-muted-foreground italic">If left blank, password = lowercasename_2026</p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-foreground/70 uppercase tracking-widest">Role</label>
               <div className="grid grid-cols-2 gap-2">
-                {AVAILABLE_ROLES.map((role) => {
-                  if (currentUser?.role === 'admin' && role === 'developer') return null;
-                  return (
-                    <Button
-                      key={role}
-                      variant={newUserRole === role ? "default" : "outline"}
-                      className={`capitalize justify-start shadow-sm transition-all ${newUserRole === role ? "border-transparent bg-primary hover:bg-primary/90 text-primary-foreground font-semibold" : "border-border/50 text-muted-foreground/60 hover:text-foreground"}`}
-                      onClick={() => setNewUserRole(role)}
-                    >
-                      {ROLE_LABELS[role as UserRole] || role}
-                    </Button>
-                  );
-                })}
+                {ASSIGNABLE_ROLES.map((role) => (
+                  <Button
+                    key={role}
+                    variant={newUserRole === role ? "default" : "outline"}
+                    className={`capitalize justify-start shadow-sm transition-all ${newUserRole === role ? "border-transparent bg-primary hover:bg-primary/90 text-primary-foreground font-semibold" : "border-border/50 text-muted-foreground/60 hover:text-foreground"}`}
+                    onClick={() => setNewUserRole(role)}
+                  >
+                    {ROLE_LABELS[role as UserRole] || role}
+                  </Button>
+                ))}
               </div>
             </div>
           </div>
@@ -367,32 +432,62 @@ export const UserManager = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Reset Password Dialog */}
+      <Dialog open={isResetPwdOpen} onOpenChange={setIsResetPwdOpen}>
+        <DialogContent className="sm:max-w-md bg-card border-border/50 shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-amber-500" /> Reset Password
+            </DialogTitle>
+            <DialogDescription className="font-medium">
+              Set a new password for <span className="font-bold text-foreground">{resetPwdUser?.name}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="p-3 rounded-xl bg-muted/30 border border-border/50 space-y-1">
+              <p className="text-xs text-muted-foreground">Current password</p>
+              <code className="text-sm font-mono font-bold">{resetPwdUser?.password || "demo123"}</code>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-foreground/70 uppercase tracking-widest">New Password</label>
+              <Input 
+                placeholder={`Defaults to ${resetPwdUser ? resetPwdUser.name.toLowerCase().replace(/\s+/g, '') + '_2026' : ''}`}
+                value={resetPwdValue}
+                onChange={e => setResetPwdValue(e.target.value)}
+              />
+              <p className="text-[10px] text-muted-foreground italic">Leave blank to reset to default (name_2026)</p>
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-end border-t border-border/50 pt-4 mt-2">
+            <Button variant="ghost" onClick={() => setIsResetPwdOpen(false)} className="hover:bg-muted font-medium">Cancel</Button>
+            <Button onClick={handleResetPassword} className="font-bold bg-amber-500 hover:bg-amber-600 text-white">Reset Password</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Modify Role Dialog */}
       <Dialog open={isRoleDialogOpen} onOpenChange={setIsRoleDialogOpen}>
         <DialogContent className="sm:max-w-md bg-card border-border/50 shadow-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
-              <Key className="w-5 h-5 text-primary" /> Modify Role Allocation
+              <Key className="w-5 h-5 text-primary" /> Change Role
             </DialogTitle>
             <DialogDescription className="font-medium">
-              Elevating or restricting role access for <span className="font-bold text-foreground">{selectedUser?.name}</span>.
+              Assign a new role for <span className="font-bold text-foreground">{selectedUser?.name}</span>.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 py-4">
-            {AVAILABLE_ROLES.map((role) => {
-              if (currentUser?.role === 'admin' && role === 'developer') return null;
-              return (
-                <Button
-                  key={role}
-                  variant={selectedUser?.role === role ? "default" : "outline"}
-                  className={`capitalize justify-start shadow-sm transition-all ${selectedUser?.role === role ? "border-transparent bg-primary hover:bg-primary/90 text-primary-foreground font-semibold" : "border-border/50 text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}
-                  onClick={() => handleRoleChange(role)}
-                >
-                  <Shield className={`w-4 h-4 mr-2 ${selectedUser?.role === role ? "opacity-100" : "opacity-50"}`} />
-                  {ROLE_LABELS[role as UserRole] || role}
-                </Button>
-              );
-            })}
+            {ASSIGNABLE_ROLES.map((role) => (
+              <Button
+                key={role}
+                variant={selectedUser?.role === role ? "default" : "outline"}
+                className={`capitalize justify-start shadow-sm transition-all ${selectedUser?.role === role ? "border-transparent bg-primary hover:bg-primary/90 text-primary-foreground font-semibold" : "border-border/50 text-muted-foreground hover:border-primary/50 hover:text-foreground"}`}
+                onClick={() => handleRoleChange(role)}
+              >
+                <Shield className={`w-4 h-4 mr-2 ${selectedUser?.role === role ? "opacity-100" : "opacity-50"}`} />
+                {ROLE_LABELS[role as UserRole] || role}
+              </Button>
+            ))}
           </div>
           <DialogFooter className="sm:justify-end border-t border-border/50 pt-4 mt-2">
             <Button variant="ghost" onClick={() => setIsRoleDialogOpen(false)} className="hover:bg-muted font-medium">Cancel</Button>
