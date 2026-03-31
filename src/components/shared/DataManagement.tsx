@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { getCompleteState, restoreCompleteState } from "@/lib/mock-data";
-import { Download, Upload, Database, RefreshCw, FileJson, AlertCircle, CheckCircle2 } from "lucide-react";
+import { getCompleteState, restoreCompleteState, resetData } from "@/lib/mock-data";
+import { Download, Upload, Database, RefreshCw, FileJson, AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -72,6 +72,15 @@ export const DataManagement = () => {
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleReset = () => {
+    if (confirm("🚨 WARNING: This will permanently purge all local changes and reset the platform to institutional defaults. Proceed?")) {
+      resetData();
+      toast.success("State Resynchronized", {
+        description: "The institutional ledger has been reset to defaults.",
+      });
+    }
   };
 
   return (
@@ -189,6 +198,30 @@ export const DataManagement = () => {
           </CardFooter>
         </Card>
       </div>
+
+      <Card className="border-red-500/20 shadow-sm bg-red-500/5 backdrop-blur-xl border-dashed">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div className="space-y-1">
+            <CardTitle className="text-xl font-bold flex items-center gap-2 text-red-600 dark:text-red-400">
+              <Trash2 className="w-5 h-5" />
+              Emergency Reset Terminal
+            </CardTitle>
+            <CardDescription className="text-xs font-semibold text-red-600/60 dark:text-red-400/60 font-mono uppercase tracking-widest">Structural Purge Command</CardDescription>
+          </div>
+          <Button 
+            variant="destructive" 
+            onClick={handleReset}
+            className="rounded-xl px-10 h-14 font-black uppercase tracking-widest bg-red-600 hover:bg-red-700 shadow-xl shadow-red-600/20"
+          >
+            Hard Reset State
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <p className="text-xs font-medium text-red-600/80 dark:text-red-400/80 italic">
+            * This will clear all issues, trust points, and custom users, returning the system to its original seeded state.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 };

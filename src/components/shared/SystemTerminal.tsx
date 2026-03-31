@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Terminal, HardDrive, Cpu, Network, Zap, Settings, Activity, Server, ActivitySquare, UserPlus, ShieldCheck, ToggleRight, Database, Globe, Lock, Wrench, Eye, Bug } from "lucide-react";
-import { getSettings, updateSettings, subscribeToStore } from "@/lib/mock-data";
+import { getSettings, updateSettings, subscribeToStore, resetData, enforceGlobalPolicy } from "@/lib/mock-data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -406,11 +406,27 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="bg-primary/5 p-4 border-t border-primary/10">
+            <CardFooter className="bg-primary/5 p-4 border-t border-primary/10 flex flex-col md:flex-row justify-between items-center gap-4">
                <div className="flex items-center gap-3">
                  <Zap className="w-4 h-4 text-primary animate-pulse" />
-                 <p className="text-[10px] font-bold text-primary/60 uppercase tracking-widest">Real-time governance state propagation active.</p>
+                 <p className="text-[10px] font-bold text-primary/60 uppercase tracking-widest leading-relaxed">Real-time governance state propagation active. <br /> All institutional nodes synchronized.</p>
                </div>
+               <Button 
+                onClick={async () => {
+                  const currentLimit = getSettings().roleReportLimits.student;
+                  const confirmed = confirm(`Enforce policy globally? This will reset all current users to the new report limit of ${currentLimit}.`);
+                  if (confirmed) {
+                    await enforceGlobalPolicy(currentLimit);
+                    toast.success("Policy Enforcement Successful", {
+                      description: `Monthly report quota of ${currentLimit} propagated to all registered identities.`,
+                      className: "rounded-[20px] font-bold"
+                    });
+                  }
+                }}
+                className="rounded-xl px-10 h-14 font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-600/20 text-white"
+               >
+                 Enforce Policy Globally
+               </Button>
             </CardFooter>
           </Card>
         </div>

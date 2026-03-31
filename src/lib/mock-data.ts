@@ -1096,6 +1096,57 @@ export function updateSettings(data: Partial<SystemSettings>) {
   notifyListeners();
 }
 
+export function resetData() {
+  if (!IS_BROWSER) return;
+  
+  localStorage.removeItem("cv_data_issues");
+  localStorage.removeItem("cv_data_trust");
+  localStorage.removeItem("cv_data_warnings");
+  localStorage.removeItem("cv_data_notifications");
+  localStorage.removeItem("cv_data_features");
+  localStorage.removeItem("cv_data_audits");
+  localStorage.removeItem("cv_data_settings");
+  localStorage.removeItem("cv_data_users");
+  
+  _issues = [...MOCK_ISSUES];
+  _users = [...MOCK_USERS];
+  _settings = { ...DEFAULT_SETTINGS };
+  _trustHistory = [];
+  _warnings = [];
+  _notifications = [];
+  _auditLogs = [...INITIAL_AUDIT_LOGS];
+  _featureReleases = [];
+  
+  saveState();
+  notifyListeners();
+  
+  // Optional: Also clear Supabase tables (destructive, use with caution)
+  // For demo purposes, we usually just reset local state to MOCK data.
+}
+
+export async function enforceGlobalPolicy(newLimit: number) {
+  _settings.monthlyReportLimit = newLimit;
+  
+  // Update all users locally
+  _users = _users.map(u => ({ ...u, monthlyReportLimit: newLimit }));
+  
+  // Sync each user to Supabase
+  const updatePromises = _users.map(u => 
+    supabase.from("profiles").update({ monthly_report_limit: newLimit }).eq("id", u.id)
+  );
+  
+  // Sync settings to Supabase
+  const settingsPromise = supabase.from("settings").upsert([{
+    id: "00000000-0000-0000-0000-000000000000",
+    monthly_report_limit: newLimit
+  }], { onConflict: 'id' });
+
+  await Promise.all([...updatePromises, settingsPromise]);
+  
+  saveState();
+  notifyListeners();
+}
+
 export function getCompleteState() {
   return {
     issues: _issues,
