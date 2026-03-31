@@ -6,9 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { 
   Sparkles, Shield, Brain, BarChart3, Map, Users, Bell, 
   Database, Lock, ChevronRight, CheckCircle2,
-  Activity, Zap, User, Star, AlertCircle, ShieldCheck
+  Activity, Zap, User, Star, AlertCircle, ShieldCheck,
+  FileText, Send
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 const CAPABILITIES = [
   { icon: Brain, title: "AI-Powered Validation", desc: "Smart image analysis rejects irrelevant uploads and auto-fills issue metadata, reducing noise and improving report quality." },
@@ -277,14 +279,14 @@ export default function Index() {
       {/* Platform Capabilities */}
       <section id="features" className="relative z-10 px-6 md:px-12 py-24 w-full max-w-[1400px] mx-auto border-t border-slate-800/50">
         <div className="flex flex-col items-center text-center mb-16">
-          <Badge className="bg-[#151E32] hover:bg-[#151E32] text-slate-300 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold mb-6">
+          <Badge className="bg-[#151E32] hover:bg-[#151E32] text-slate-300 border border-slate-700 px-4 py-1.5 rounded-full text-xs font-semibold mb-6 uppercase tracking-widest">
             Platform Capabilities
           </Badge>
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6 text-slate-100">
+          <h2 className="text-4xl md:text-5xl font-black tracking-tight mb-6 text-slate-100">
             Built for Real <span className="text-blue-500">Campus Operations</span>
           </h2>
-          <p className="text-slate-400 font-medium text-lg max-w-2xl mx-auto">
-            Every feature is designed for institutional-grade governance, not just issue tracking.
+          <p className="text-slate-400 font-medium text-lg max-w-2xl mx-auto leading-relaxed">
+            Every feature is designed for institutional-grade governance, not just simple issue tracking.
           </p>
         </div>
         
@@ -293,13 +295,56 @@ export default function Index() {
             <motion.div 
               key={i} 
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-50px" }} transition={{ duration: 0.4, delay: i * 0.05 }}
-              className="p-6 rounded-2xl bg-[#0B1120] border border-slate-800 hover:border-blue-500/50 transition-colors group flex flex-col"
+              className="p-8 rounded-[32px] bg-[#0B1120]/50 backdrop-blur-sm border border-slate-800 hover:border-blue-500/50 transition-all group flex flex-col items-start text-left"
             >
-              <div className="h-10 w-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-5 text-blue-400 group-hover:scale-110 transition-transform">
-                <f.icon className="h-5 w-5" />
+              <div className="h-12 w-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-6 text-blue-400 group-hover:scale-110 transition-transform group-hover:shadow-[0_0_20px_rgba(59,130,246,0.2)]">
+                <f.icon className="h-6 w-6" />
               </div>
-              <h3 className="text-lg font-bold mb-3 text-slate-200">{f.title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{f.desc}</p>
+              <h3 className="text-xl font-black mb-3 text-slate-100 tracking-tight">{f.title}</h3>
+              <p className="text-slate-400 text-sm leading-relaxed font-medium">{f.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* How it Works - The Institutional Protocol */}
+      <section id="how-it-works" className="relative z-10 px-6 md:px-12 py-32 w-full max-w-[1400px] mx-auto border-t border-slate-800/50 overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/5 blur-[120px] rounded-full pointer-events-none" />
+        
+        <div className="flex flex-col items-start mb-20 relative z-10">
+          <Badge className="bg-blue-500/10 text-blue-400 border border-blue-500/20 px-4 py-1.5 rounded-full text-xs font-black mb-6 uppercase tracking-widest">
+            Institutional Protocol
+          </Badge>
+          <h2 className="text-4xl md:text-6xl font-black tracking-tighter mb-8 text-slate-100 max-w-3xl leading-[0.95]">
+            The Lifecycle of <br /><span className="text-blue-500">Campus Resolution.</span>
+          </h2>
+          <p className="text-slate-400 font-bold text-xl max-w-2xl leading-relaxed">
+            From fragmented reports to streamlined execution. Trace every event from detection to verified resolution.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 relative z-10">
+          {[
+            { step: "01", title: "Incident Detection", icon: FileText, desc: "Students identify faults and upload visual evidence. AI auto-validates image relevance and predicts severity instantly.", c: "border-blue-500/30 bg-blue-500/5" },
+            { step: "02", title: "Community Proof", icon: Users, desc: "Peer-to-peer verification through upvotes and 'Backing'. High-support issues trigger auto-escalation to priority queues.", c: "border-emerald-500/30 bg-emerald-500/5" },
+            { step: "03", title: "Strategic Dispatch", icon: Send, desc: "Governance nodes (Warden/Faculty) review and dispatch to specialized staff based on building location and issue type.", c: "border-amber-500/30 bg-amber-500/5" },
+            { step: "04", title: "Verified Closure", icon: ShieldCheck, desc: "Staff resolve tasks and MUST upload photographic proof. Trust points are issued to the reporter, closing the governance loop.", c: "border-purple-500/30 bg-purple-500/5" },
+          ].map((s, i) => (
+            <motion.div 
+              key={i}
+              initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }}
+              className={cn("relative p-8 rounded-[40px] border flex flex-col gap-6 group transition-all hover:-translate-y-2 h-full", s.c)}
+            >
+              <div className="absolute top-6 right-8 text-4xl font-black opacity-10 group-hover:opacity-20 transition-opacity tracking-tighter italic select-none">
+                {s.step}
+              </div>
+              <div className="h-14 w-14 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-100 shadow-xl">
+                 <s.icon className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-black mb-4 tracking-tight">{s.title}</h3>
+                <p className="text-slate-400 text-sm font-bold leading-relaxed">{s.desc}</p>
+              </div>
             </motion.div>
           ))}
         </div>

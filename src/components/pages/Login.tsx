@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ROLE_DASHBOARD_PATHS } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Database, Building2, Bot, BarChart3, Lock, Eye, EyeOff, LogIn, ChevronRight, Users } from "lucide-react";
+import { Database, Building2, Bot, BarChart3, Lock, Eye, EyeOff, LogIn, ChevronRight, Users, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -121,9 +121,15 @@ export default function LoginPage() {
         </Link>
 
         <div className="w-full max-w-[420px] flex flex-col pt-12 lg:pt-0">
+          <Link 
+            href="/" 
+            className="flex items-center gap-2 text-slate-500 hover:text-slate-300 transition-colors text-xs font-black uppercase tracking-widest mb-8 w-fit group"
+          >
+            <ArrowLeft className="h-3 w-3 group-hover:-translate-x-1 transition-transform" /> Back to Home
+          </Link>
           <div className="mb-10 text-left">
-            <h2 className="text-3xl font-bold text-white mb-2">Sign in</h2>
-            <p className="text-sm font-medium text-slate-400">Enter your credentials to access the platform</p>
+            <h2 className="text-3xl font-bold text-white mb-2 font-black tracking-tight uppercase">Sign in</h2>
+            <p className="text-sm font-medium text-slate-500">Enter your credentials to access the platform</p>
           </div>
 
           <form onSubmit={handleLogin} className="flex flex-col gap-5">
