@@ -456,12 +456,11 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                </div>
                <Button 
                 onClick={async () => {
-                  const currentLimit = getSettings().roleReportLimits.student;
-                  const confirmed = confirm(`Enforce policy globally? This will reset all current users to the new report limit of ${currentLimit}.`);
+                  const confirmed = confirm(`Enforce policy globally? This will reset all current users according to institutional role-based quotas.`);
                   if (confirmed) {
-                    await enforceGlobalPolicy(currentLimit);
+                    await enforceGlobalPolicy();
                     toast.success("Policy Enforcement Successful", {
-                      description: `Monthly report quota of ${currentLimit} propagated to all registered identities.`,
+                      description: `Role-based report quotas propagated to all registered identities.`,
                       className: "rounded-[20px] font-bold"
                     });
                   }

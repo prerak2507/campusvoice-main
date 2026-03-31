@@ -1150,25 +1150,29 @@ export function resetData() {
   // For demo purposes, we usually just reset local state to MOCK data.
 }
 
-export async function enforceGlobalPolicy(newLimit: number) {
-  _settings.monthlyReportLimit = newLimit;
-  
-  // Update all users locally
-  _users = _users.map(u => ({ ...u, monthlyReportLimit: newLimit }));
-  
+export async function enforceGlobalPolicy() {
+  // Update all users locally according to their roles defined in settings
+  _users = _users.map(u => {
+    const roleLimit = _settings.roleReportLimits[u.role] || _settings.monthlyReportLimit;
+    return { ...u, monthlyReportLimit: roleLimit };
+  });
+
   // Sync each user to Supabase
   const updatePromises = _users.map(u => 
-    supabase.from("profiles").update({ monthly_report_limit: newLimit }).eq("id", u.id)
+    supabase.from("profiles")
+      .update({ monthly_report_limit: u.monthlyReportLimit })
+      .eq("id", u.id)
   );
   
-  // Sync settings to Supabase
+  // Also sync the global settings object to Supabase
   const settingsPromise = supabase.from("settings").upsert([{
     id: "00000000-0000-0000-0000-000000000000",
-    monthly_report_limit: newLimit
+    monthly_report_limit: _settings.monthlyReportLimit,
+    role_report_limits: JSON.stringify(_settings.roleReportLimits)
   }], { onConflict: 'id' });
 
   await Promise.all([...updatePromises, settingsPromise]);
-  
+
   saveState();
   notifyListeners();
 }
