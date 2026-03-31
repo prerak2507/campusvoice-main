@@ -9,12 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Save, User, KeyRound, BellRing, Shield, Fingerprint, Mail, Smartphone, Building, Briefcase, Lock, Sparkles } from "lucide-react";
+import { Save, User, KeyRound, BellRing, Shield, Fingerprint, Mail, Smartphone, Building, Briefcase, Lock, Sparkles, Activity } from "lucide-react";
 import { ROLE_LABELS } from "@/types/roles";
 import { cn } from "@/lib/utils";
 
 export function Settings() {
-  const { user } = useAuth();
+  const { user, changePassword } = useAuth();
   const currentUser = getUsers().find(u => u.id === user?.id);
 
   const [name, setName] = useState(currentUser?.name || "");
