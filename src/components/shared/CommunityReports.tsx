@@ -180,25 +180,25 @@ export function CommunityReports({
                       size="sm" 
                       className={cn(
                         "h-9 flex-1 rounded-xl transition-all duration-300",
-                        issue.userVotes?.[user?.id || ""] === "upvote" ? "bg-success/20 text-success" : ""
+                        issue.userVotes?.[user?.id || ""] === "upvote" ? "bg-emerald-500/10 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"
                       )}
                       onClick={() => { if (user) { voteIssue(issue.id, "upvote", user.id); refresh(); } }}
                     >
-                      <ThumbsUp className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "upvote" ? "fill-success" : "text-success")} />
+                      <ThumbsUp className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "upvote" ? "fill-emerald-600" : "")} />
                       <span className="text-xs font-black">{issue.upvotes}</span>
                     </Button>
+                    <div className="w-px h-4 bg-border/40 self-center" />
                     <Button 
-                      variant={issue.userSupports?.[user?.id || ""] ? "secondary" : "default"}
-                      size="sm" disabled={issue.userSupports?.[user?.id || ""]}
-                      className="h-9 flex-1 rounded-xl font-black text-[10px] uppercase tracking-widest"
-                      onClick={() => { 
-                        if (!user) return;
-                        supportIssue(issue.id, user.id); 
-                        refresh(); 
-                      }}
+                      variant="ghost" 
+                      size="sm" 
+                      className={cn(
+                        "h-9 flex-1 rounded-xl transition-all duration-300",
+                        issue.userVotes?.[user?.id || ""] === "downvote" ? "bg-red-500/10 text-red-600" : "text-muted-foreground hover:text-red-600"
+                      )}
+                      onClick={() => { if (user) { voteIssue(issue.id, "downvote", user.id); refresh(); } }}
                     >
-                      <ShieldCheck className="h-3.5 w-3.5 mr-1" /> 
-                      {issue.userSupports?.[user?.id || ""] ? "Backed" : "Back"}
+                      <ThumbsDown className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "downvote" ? "fill-red-600" : "")} />
+                      <span className="text-xs font-black">{issue.downvotes}</span>
                     </Button>
                   </div>
                 )}
