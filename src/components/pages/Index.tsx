@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { getIssueStats } from "@/lib/mock-data";
 
 const CAPABILITIES = [
   { icon: Brain, title: "AI-Powered Validation", desc: "Smart image analysis rejects irrelevant uploads and auto-fills issue metadata, reducing noise and improving report quality." },
@@ -43,7 +44,7 @@ const ROLES_LIST = [
   { name: "Student", desc: "Campus reporting, community feed, leaderboard participation" },
 ];
 
-const HeroImageMockup = () => (
+const HeroImageMockup = ({ stats }: { stats: any }) => (
   <motion.div 
     initial={{ opacity: 0, x: 50 }}
     animate={{ opacity: 1, x: 0 }}
@@ -66,11 +67,11 @@ const HeroImageMockup = () => (
         {/* Top metrics */}
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center">
-            <div className="text-red-400 text-2xl font-bold">24</div>
+            <div className="text-red-400 text-2xl font-bold">{stats?.byStatus?.submitted || 24}</div>
             <div className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Open Issues</div>
           </div>
           <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center">
-            <div className="text-emerald-500 text-2xl font-bold">187</div>
+            <div className="text-emerald-500 text-2xl font-bold">{stats?.byStatus?.resolved || 187}</div>
             <div className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">Resolved</div>
           </div>
           <div className="bg-[#151E32] border border-slate-800 rounded-lg p-3 text-center flex flex-col justify-center items-center">
@@ -186,6 +187,7 @@ const HeroImageMockup = () => (
 );
 
 export default function Index() {
+  const stats = getIssueStats();
   return (
     <div className="min-h-screen bg-[#050A14] text-slate-200 overflow-x-hidden selection:bg-blue-500/30 font-sans relative">
       {/* Universal Dark Grid Background */}
@@ -230,7 +232,7 @@ export default function Index() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
             className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05] mb-6 text-slate-100"
           >
-            Your Campus.<br />
+            Infrastructure.<br />
             <span className="text-blue-500 font-extrabold pb-2">Intelligently</span><br />
             Governed.
           </motion.h1>
@@ -239,23 +241,28 @@ export default function Index() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-slate-400 max-w-lg mb-10 leading-relaxed font-medium"
           >
-            CampusVoice transforms how institutions manage issues, 
-            hostels, facilities, and governance. One platform. Every role. 
-            Complete accountability.
+            One AI-powered platform for Campuses, Smart Cities, and Industrial Plants. Report issues via WhatsApp, enforce SLA penalties, and prevent fake resolutions with multi-lock verification.
           </motion.p>
           
           <motion.div 
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-16"
           >
-            <Link href="/login">
-              <Button className="w-full sm:w-auto h-12 px-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base gap-2 shadow-xl shadow-blue-500/20 transition-all border-0">
-                Get Started <ChevronRight className="h-4 w-4" />
+            <Link href="/login?domain=campus">
+              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-blue-600 hover:border-blue-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
+                <Database className="h-4 w-4 text-blue-400 group-hover:text-white" /> Campus Module
               </Button>
             </Link>
-            <Button variant="outline" className="w-full sm:w-auto h-12 px-8 rounded-lg font-semibold text-base gap-2 bg-[#151E32]/50 border-slate-700 hover:bg-[#151E32] text-slate-200 transition-all">
-              Explore Features
-            </Button>
+            <Link href="/login?domain=city">
+              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-emerald-600 hover:border-emerald-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
+                <Map className="h-4 w-4 text-emerald-400 group-hover:text-white" /> Smart City Module
+              </Button>
+            </Link>
+            <Link href="/login?domain=industry">
+              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-orange-600 hover:border-orange-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
+                <Activity className="h-4 w-4 text-orange-400 group-hover:text-white" /> Industry Module
+              </Button>
+            </Link>
           </motion.div>
 
           {/* Stats Bar */}
@@ -272,7 +279,7 @@ export default function Index() {
         </div>
 
         <div className="w-full lg:w-[50%] relative">
-          <HeroImageMockup />
+          <HeroImageMockup stats={stats} />
         </div>
       </section>
 
@@ -445,7 +452,7 @@ export default function Index() {
           Use our demo accounts to explore the platform from every perspective.
         </p>
         <p className="text-slate-500 font-medium text-sm mb-12">
-          Password for all accounts: <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded font-mono text-xs ml-1">Deno@1234</span>
+          Password for all accounts: <span className="bg-slate-800 text-slate-300 px-2 py-1 rounded font-mono text-xs ml-1">demo123</span>
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full max-w-5xl mb-12 text-left">

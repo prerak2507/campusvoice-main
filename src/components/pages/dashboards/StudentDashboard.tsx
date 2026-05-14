@@ -219,13 +219,13 @@ export default function StudentDashboard() {
                  
                  <div className="flex items-baseline justify-between mb-2">
                     <div className="text-4xl font-bold">{stats.reported}</div>
-                    <div className="text-sm text-muted-foreground">of 10</div>
+                    <div className="text-sm text-muted-foreground">of {user?.monthlyReportLimit || 7}</div>
                  </div>
                  
-                 <Progress value={(stats.reported / 10) * 100} className="h-2 bg-muted mb-3" />
+                 <Progress value={(stats.reported / (user?.monthlyReportLimit || 7)) * 100} className="h-2 bg-muted mb-3" />
                  
                  <p className="text-xs text-muted-foreground">
-                    {Math.max(0, 10 - stats.reported)} reports remaining this month
+                    {Math.max(0, (user?.monthlyReportLimit || 7) - stats.reported)} reports remaining this month
                  </p>
               </CardContent>
            </Card>

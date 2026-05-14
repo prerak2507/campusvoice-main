@@ -49,9 +49,9 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             Welcome back, {user?.name.split(" ")[0]} <span className="text-xl">👋</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1 font-sans">
+          <div className="text-sm text-muted-foreground mt-1 font-sans">
             Institutional oversight for <Badge variant="outline" className="text-primary font-black uppercase tracking-widest text-[9px] border-primary/20">{settings.campusName}</Badge>
-          </p>
+          </div>
         </div>
         <div className="flex gap-3">
           <Button 

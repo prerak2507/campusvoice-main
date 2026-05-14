@@ -4,6 +4,9 @@ export interface GeminiAnalysisResult {
   severity: "low" | "medium" | "high" | "critical";
   description: string;
   isFalseReport: boolean;
+  isBlurry: boolean;
+  isMinorIssue: boolean;
+  isDifferentIssue?: boolean;
 }
 
 /**
@@ -11,7 +14,7 @@ export interface GeminiAnalysisResult {
  * This replaces the older Google Cloud Vision implementation for better reliability
  * and human-like classification of campus issues.
  */
-export async function analyzeImageWithGemini(base64Image: string): Promise<GeminiAnalysisResult> {
+export async function analyzeImageWithGemini(base64Image: string, context?: string): Promise<GeminiAnalysisResult> {
   const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
   
   if (!apiKey) {
@@ -21,7 +24,9 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
       category: "infrastructure",
       severity: "medium",
       description: "Auto-detected a building facade anomaly. (Mock Mode Active)",
-      isFalseReport: false
+      isFalseReport: false,
+      isBlurry: false,
+      isMinorIssue: false
     };
   }
 
@@ -29,7 +34,6 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
   const base64Content = base64Image.split(",")[1] || base64Image;
 
   try {
-    // Upgraded to Gemini 2.5 Flash (v1beta) for the March 2026 intelligence protocol
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
@@ -38,7 +42,7 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
         body: JSON.stringify({
           contents: [{
             parts: [
-              { text: "Analyze this image for campus infrastructure or maintenance issues. Return a valid JSON object with: title (concise, professional), category (one of: 'infrastructure', 'cleanliness', 'discipline', 'safety', 'other'), severity (one of: 'low', 'medium', 'high', 'critical'), description (brief, technical details of what you see), isFalseReport (boolean, set to true if the image contains animals, humans, memes, or is irrelevant to campus maintenance). Only return the JSON." },
+              { text: `Analyze this image for campus infrastructure or maintenance issues. ${context ? `\n\nCONTEXT/PREVIOUS_IMAGE_DESCRIPTION: ${context}` : ""}\n\nCRITICAL RULES:\n1. LANGUAGE: Always respond in the same language the user is using (e.g. if context is in Hindi, you must use Hindi in your description).\n2. CONSISTENCY: If context contains a description of a previous image, compare it with this new image. If they show DIFFERENT issues, set isDifferentIssue: true.\n3. BLUR/MINOR: If blurry set isBlurry: true. If minor set isMinorIssue: true.\n4. Return a JSON object with: title, category, severity, description, isFalseReport, isBlurry, isMinorIssue, isDifferentIssue. Only return JSON.` },
               { 
                 inline_data: { 
                   mime_type: "image/jpeg", 
@@ -69,7 +73,12 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
     const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!textResponse) throw new Error("Empty response from Intelligence Engine.");
 
-    const result = JSON.parse(textResponse);
+    // Robust JSON parsing to handle potential AI markdown formatting
+    let cleanJson = textResponse.trim();
+    if (cleanJson.startsWith("```json")) cleanJson = cleanJson.replace(/^```json\n?/, "");
+    if (cleanJson.endsWith("```")) cleanJson = cleanJson.replace(/\n?```$/, "");
+    
+    const result = JSON.parse(cleanJson);
     
     if (result.isFalseReport) {
       return {
@@ -77,7 +86,9 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
         category: "discipline",
         severity: "low",
         description: "CRITICAL: This imagery has been flagged for containing non-eligible subjects (human, animal, or graphic media). Submission of false or irrelevant reports is a violation of campus protocol.",
-        isFalseReport: true
+        isFalseReport: true,
+        isBlurry: false,
+        isMinorIssue: false
       };
     }
 
@@ -86,7 +97,10 @@ export async function analyzeImageWithGemini(base64Image: string): Promise<Gemin
       category: result.category || "other",
       severity: result.severity || "medium",
       description: result.description || "Identified an institutional asset anomaly via multimodal analysis.",
-      isFalseReport: false
+      isFalseReport: false,
+      isBlurry: !!result.isBlurry,
+      isMinorIssue: !!result.isMinorIssue,
+      isDifferentIssue: !!result.isDifferentIssue
     };
 
   } catch (error: any) {

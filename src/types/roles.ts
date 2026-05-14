@@ -1,12 +1,21 @@
 import { LucideIcon } from "lucide-react";
 
-export type UserRole = "student" | "hosteller" | "faculty" | "staff" | "warden" | "admin" | "developer";
+export type UserRole = 
+  // Campus Roles
+  "student" | "hosteller" | "faculty" | "staff" | "warden" | "admin" | "developer" |
+  // City Roles
+  "citizen" | "ward_supervisor" | "municipal_vendor" | "mayor" |
+  // Industry Roles
+  "floor_worker" | "shift_manager" | "maintenance_tech" | "plant_head";
+
+export type TenantDomain = "campus" | "city" | "industry";
 
 export interface User {
   id: string;
   email: string;
   name: string;
   role: UserRole;
+  tenant?: TenantDomain;
   avatarUrl?: string;
   department?: string;
   hostelName?: string;
@@ -56,6 +65,7 @@ export interface NavGroup {
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {
+  // Campus
   student: "Student",
   hosteller: "Hosteller",
   faculty: "Academic Supervisor",
@@ -63,14 +73,35 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   warden: "Warden",
   admin: "Admin",
   developer: "Developer",
+  // City
+  citizen: "Citizen",
+  ward_supervisor: "Ward Supervisor",
+  municipal_vendor: "Municipal Vendor",
+  mayor: "Mayor",
+  // Industry
+  floor_worker: "Floor Worker",
+  shift_manager: "Shift Manager",
+  maintenance_tech: "Maintenance Tech",
+  plant_head: "Plant Head",
 };
 
 export const ROLE_COLORS: Record<UserRole, string> = {
-  student: "bg-info text-info-foreground",
-  hosteller: "bg-primary text-primary-foreground",
-  faculty: "bg-warning text-warning-foreground",
-  staff: "bg-success text-success-foreground",
-  warden: "bg-accent text-accent-foreground",
-  admin: "bg-destructive text-destructive-foreground",
-  developer: "bg-foreground text-background",
+  // Campus
+  student: "bg-blue-500 text-white",
+  hosteller: "bg-green-500 text-white",
+  faculty: "bg-orange-500 text-white",
+  staff: "bg-slate-400 text-white",
+  warden: "bg-orange-600 text-white",
+  admin: "bg-red-500 text-white",
+  developer: "bg-purple-500 text-white",
+  // City
+  citizen: "bg-blue-500 text-white",
+  ward_supervisor: "bg-orange-500 text-white",
+  municipal_vendor: "bg-slate-400 text-white",
+  mayor: "bg-red-500 text-white",
+  // Industry
+  floor_worker: "bg-blue-500 text-white",
+  shift_manager: "bg-orange-500 text-white",
+  maintenance_tech: "bg-slate-400 text-white",
+  plant_head: "bg-red-500 text-white",
 };

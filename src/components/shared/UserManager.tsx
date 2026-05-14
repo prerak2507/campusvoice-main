@@ -123,6 +123,24 @@ export const UserManager = () => {
     setIsAddUserOpen(false);
   };
 
+  // Edit Stats State
+  const [isEditStatsOpen, setIsEditStatsOpen] = useState(false);
+  const [editStatsUser, setEditStatsUser] = useState<UserProfile | null>(null);
+  const [editTrust, setEditTrust] = useState(0);
+  const [editLimit, setEditLimit] = useState(0);
+
+  const handleUpdateStats = () => {
+    if (!editStatsUser) return;
+    updateUser(editStatsUser.id, { 
+      trustPoints: editTrust, 
+      monthlyReportLimit: editLimit 
+    });
+    toast.success("Identity Reconfigured", { 
+      description: `Updated trust points and report quotas for ${editStatsUser.name}.` 
+    });
+    setIsEditStatsOpen(false);
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -158,7 +176,7 @@ export const UserManager = () => {
     reader.readAsText(file);
   };
 
-  const roleColors: Record<UserRole, string> = {
+  const roleColors: Partial<Record<UserRole, string>> = {
     student: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800",
     hosteller: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
     faculty: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",
@@ -340,6 +358,18 @@ export const UserManager = () => {
                                 <RotateCcw className="w-4 h-4" />
                                 <span>Reset Password</span>
                               </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                className="cursor-pointer gap-2 hover:bg-blue-500/10 transition-colors focus:bg-blue-500/10 text-blue-600"
+                                onClick={() => {
+                                  setEditStatsUser(u);
+                                  setEditTrust(u.trustPoints || 0);
+                                  setEditLimit(u.monthlyReportLimit || 7);
+                                  setIsEditStatsOpen(true);
+                                }}
+                              >
+                                <Shield className="w-4 h-4" />
+                                <span>Trust & Limits</span>
+                              </DropdownMenuItem>
                               <DropdownMenuSeparator className="bg-border/50" />
                               <DropdownMenuItem 
                                 className={`cursor-pointer gap-2 transition-colors ${u.accountStatus === 'active' ? 'text-red-600 hover:bg-red-500/10 focus:bg-red-500/10 focus:text-red-600' : 'text-emerald-600 hover:bg-emerald-500/10 focus:bg-emerald-500/10 focus:text-emerald-600'}`}
@@ -516,6 +546,45 @@ export const UserManager = () => {
           </div>
           <DialogFooter className="sm:justify-end border-t border-border/50 pt-4 mt-2">
             <Button variant="ghost" onClick={() => setIsRoleDialogOpen(false)} className="hover:bg-muted font-medium">Cancel</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Edit Stats Dialog */}
+      <Dialog open={isEditStatsOpen} onOpenChange={setIsEditStatsOpen}>
+        <DialogContent className="sm:max-w-md bg-card border-border/50 shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Shield className="w-5 h-5 text-blue-500" /> Trust & Quota Management
+            </DialogTitle>
+            <DialogDescription className="font-medium">
+              Manually adjust parameters for <span className="font-bold text-foreground">{editStatsUser?.name}</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            <div className="space-y-3">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Trust Points</label>
+              <Input 
+                type="number" 
+                value={editTrust} 
+                onChange={e => setEditTrust(parseInt(e.target.value) || 0)} 
+                className="bg-muted/30 border-none h-12 rounded-xl font-bold text-lg"
+              />
+              <p className="text-[10px] text-muted-foreground italic">Affects user's credibility and social escalation threshold.</p>
+            </div>
+            <div className="space-y-3">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Monthly Report Limit</label>
+              <Input 
+                type="number" 
+                value={editLimit} 
+                onChange={e => setEditLimit(parseInt(e.target.value) || 0)} 
+                className="bg-muted/30 border-none h-12 rounded-xl font-bold text-lg"
+              />
+              <p className="text-[10px] text-muted-foreground italic">Maximum number of incidents this user can report per cycle.</p>
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-end border-t border-border/50 pt-4 mt-2">
+            <Button variant="ghost" onClick={() => setIsEditStatsOpen(false)} className="hover:bg-muted font-medium">Cancel</Button>
+            <Button onClick={handleUpdateStats} className="font-bold bg-blue-600 hover:bg-blue-700 text-white">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

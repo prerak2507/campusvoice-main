@@ -27,3 +27,6 @@ dist-ssr
 .next/
 out/
 build/
+# WhatsApp Bot
+.wwebjs_auth/
+.wwebjs_cache/

@@ -41,7 +41,7 @@ export const FeatureConsole = () => {
     }
   };
 
-  const roleColors: Record<UserRole, string> = {
+  const roleColors: Partial<Record<UserRole, string>> = {
     student: "bg-blue-100/50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800",
     hosteller: "bg-indigo-100/50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800",
     faculty: "bg-emerald-100/50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800",

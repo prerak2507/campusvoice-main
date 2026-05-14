@@ -127,6 +127,12 @@ export function CommunityReports({
                   <Clock className="h-3 w-3 text-primary" />
                   <span>{new Date(issue.createdAt).toLocaleDateString()}</span>
                 </div>
+                {issue.estimated_resolution && (
+                  <div className="col-span-2 flex items-center gap-2 bg-blue-500/5 border border-blue-500/10 px-3 py-2 rounded-xl text-blue-600 font-black">
+                    <Zap className="h-3 w-3" />
+                    <span>Est. Resolution: {issue.estimated_resolution}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3 pt-4 border-t border-border/40">
@@ -157,21 +163,26 @@ export function CommunityReports({
                 ) : (user?.role === "faculty" || user?.role === "warden") ? (
                    <Button 
                     variant="default" size="sm" 
-                    className="h-11 flex-1 rounded-2xl font-black text-xs bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/20"
-                    disabled={issue.status === "assigned" || issue.status === "resolved"}
+                    className={cn(
+                        "h-11 flex-1 rounded-2xl font-black text-xs shadow-xl transition-all",
+                        issue.status === "assigned" || issue.status === "in_progress" 
+                          ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 shadow-none hover:bg-emerald-500/10" 
+                          : "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/20 text-white"
+                    )}
+                    disabled={issue.status === "assigned" || issue.status === "in_progress" || issue.status === "resolved"}
                     onClick={() => { 
                       const staffs = getUsers().filter(u => u.role === "staff");
                       if (staffs.length === 0) {
-                        toast.error("Staff Unavailable");
+                        toast.error("Institutional Error", { description: "No staff personnel currently active in sector." });
                         return;
                       }
                       escalateIssue(issue.id, staffs[0].id, staffs[0].name, user?.role); 
-                      toast.success(`Escalated to Staff`, { description: `Institutional protocol activated.` });
+                      toast.success(`Priority Dispatch Active`, { description: `Incident assigned to ${staffs[0].name}.` });
                       refresh(); 
                     }}
                   >
                     <ArrowUpRight className="h-3.5 w-3.5 mr-2" /> 
-                    {issue.status === "assigned" ? "Escalated" : `Dispatch Priority`}
+                    {issue.status === "assigned" || issue.status === "in_progress" ? "In Progress" : `Direct Dispatch`}
                   </Button>
                 ) : (
                   <div className="flex bg-muted/20 rounded-2xl p-1 gap-1 flex-1">

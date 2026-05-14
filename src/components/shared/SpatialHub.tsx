@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, Suspense, useEffect, useCallback } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera, Stars, Float, Grid, Html } from "@react-three/drei";
 import * as THREE from "three";
@@ -119,8 +120,26 @@ const Geofence = ({ radius }: { radius: number }) => {
   );
 };
 
-const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingUnhover, onBuildingClick, getIntensity, getIssueCount }: any) => {
-  const buildings = useMemo(() => [
+const DOMAIN_STRUCTURES = {
+  city: [
+    { name: "Ward 10 (Kalavad Rd)", pos: [0, 2, 0], size: [4, 4, 4] },
+    { name: "Ward 7 (Yagnik Rd)", pos: [-6, 1.5, -4], size: [3, 3, 5] },
+    { name: "Aji Dam Area", pos: [6, 1, -2], size: [5, 2, 3] },
+    { name: "RMC HQ", pos: [0, 1, 6], size: [3, 2, 2] },
+    { name: "Civil Hospital", pos: [-8, 2.5, 5], size: [3, 5, 3] },
+    { name: "Bus Port (Central)", pos: [8, 2.5, 5], size: [3, 5, 3] },
+    { name: "Race Course Park", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
+  ],
+  industry: [
+    { name: "Metoda GIDC Sector 3", pos: [0, 2, 0], size: [4, 4, 4] },
+    { name: "Shapar Cluster B", pos: [-6, 1.5, -4], size: [3, 3, 5] },
+    { name: "Aji Industrial Phase II", pos: [6, 1, -2], size: [5, 2, 3] },
+    { name: "Logistics Hub", pos: [0, 1, 6], size: [3, 2, 2] },
+    { name: "Foundry Cluster A", pos: [-8, 2.5, 5], size: [3, 5, 3] },
+    { name: "Precision Gear Bay", pos: [8, 2.5, 5], size: [3, 5, 3] },
+    { name: "Material Storage", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
+  ],
+  campus: [
     { name: "Main Academic Block", pos: [0, 2, 0], size: [4, 4, 4] },
     { name: "Science Block", pos: [-6, 1.5, -4], size: [3, 3, 5] },
     { name: "Library Building", pos: [6, 1, -2], size: [5, 2, 3] },
@@ -128,7 +147,11 @@ const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingU
     { name: "Hostel A - Boys", pos: [-8, 2.5, 5], size: [3, 5, 3] },
     { name: "Hostel B - Girls", pos: [8, 2.5, 5], size: [3, 5, 3] },
     { name: "Canteen & Commons", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
-  ], []);
+  ],
+};
+
+const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingUnhover, onBuildingClick, getIntensity, getIssueCount, domain }: any) => {
+  const buildings = useMemo(() => DOMAIN_STRUCTURES[domain as keyof typeof DOMAIN_STRUCTURES] || DOMAIN_STRUCTURES.campus, [domain]);
 
   return (
     <>
@@ -171,6 +194,22 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
   const [isSidebarOpen, setIsSidebarOpen] = useState(!restrictToLayer);
   const [hoveredBuilding, setHoveredBuilding] = useState<HoverInfo | null>(null);
   const issues = getIssues();
+  const { user } = useAuth();
+  
+  // Robust domain inference: User tenant > URL > Settings
+  const inferredDomain = useMemo(() => {
+    if (user?.tenant) return user.tenant;
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname.includes('/city')) return "city";
+      if (window.location.pathname.includes('/industry')) return "industry";
+    }
+    const name = settings.campusName.toLowerCase();
+    if (name.includes("municipal") || name.includes("voice")) return "city";
+    if (name.includes("industry") || name.includes("gidc")) return "industry";
+    return "campus";
+  }, [user, settings.campusName]);
+
+  const domain = inferredDomain;
 
   const getIntensity = useCallback((name: string) => {
     const count = issues.filter(i => i.building === name).length;
@@ -503,6 +542,7 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                   geofenceRadius={settings.geofenceRadius}
                   getIntensity={getIntensity}
                   getIssueCount={getIssueCount}
+                  domain={inferredDomain}
                   onBuildingHover={(info: HoverInfo) => setHoveredBuilding(info)}
                   onBuildingUnhover={() => setHoveredBuilding(null)}
                   onBuildingClick={(name: string) => {

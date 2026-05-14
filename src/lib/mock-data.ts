@@ -1,6 +1,6 @@
 // ─── CampusVoice Mock Data Store ───
 import { UserRole } from "@/types/roles";
-import { supabase } from "./supabase";
+import { supabase } from "./firebase";
 
 const IS_BROWSER = typeof window !== "undefined";
 const STORAGE_KEY_PREFIX = "cv_data_";
@@ -22,7 +22,7 @@ function notifyListeners() {
 
 // ─── Types ───
 
-export type IssueDomain = "campus" | "hostel";
+export type IssueDomain = "campus" | "hostel" | "city" | "industry";
 export type IssueSeverity = "low" | "medium" | "high" | "critical";
 export type IssueStatus =
   | "submitted"
@@ -32,6 +32,7 @@ export type IssueStatus =
   | "community_supported"
   | "assigned"
   | "in_progress"
+  | "verification_pending"
   | "resolved"
   | "disputed"
   | "closed"
@@ -57,10 +58,23 @@ export interface Issue {
   upvotes: number;
   downvotes: number;
   supports: number;
+  estimated_resolution?: string;
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string;
   resolutionImageUrl?: string;
+  
+  // SLA & Vendor Tracking (City/Industry)
+  slaDeadline?: string;
+  slaBreached?: boolean;
+  penaltyIncurred?: number;
+  vendorId?: string;
+  vendorName?: string;
+
+  // Verification & Feedback
+  aiVerificationScore?: number;
+  userVerificationStatus?: "pending" | "approved" | "disputed";
+
   // AI fields
   detectedIssueType?: string;
   detectedObject?: string;
@@ -139,6 +153,7 @@ export interface UserProfile {
   name: string;
   email: string;
   role: UserRole;
+  tenant?: "campus" | "city" | "industry";
   department?: string;
   enrollmentNo?: string;
   rollNo?: string;
@@ -195,6 +210,18 @@ export const BUILDINGS: Building[] = [
   { id: "h1", name: "Hostel A - Boys", type: "hostel", floors: ["Ground", "1st", "2nd", "3rd"], areas: ["Room", "Washroom", "Corridor", "Common Room", "Mess"] },
   { id: "h2", name: "Hostel B - Girls", type: "hostel", floors: ["Ground", "1st", "2nd", "3rd"], areas: ["Room", "Washroom", "Corridor", "Common Room", "Mess"] },
   { id: "h3", name: "Hostel C - PG", type: "hostel", floors: ["Ground", "1st", "2nd"], areas: ["Room", "Washroom", "Corridor", "Common Room"] },
+  
+  // City Nodes
+  { id: "city-b1", name: "Ward 10 (Kalavad Rd)", type: "administrative", floors: ["Ground", "1st", "2nd"], areas: ["Kotecha Chowk", "Crystal Mall Area", "Main Road", "Residential Zone"] },
+  { id: "city-b2", name: "Ward 7 (Yagnik Rd)", type: "administrative", floors: ["Ground", "1st"], areas: ["Trikon Baug", "Imperial Palace Stretch", "Commercial Zone", "Junction"] },
+  { id: "city-b3", name: "Aji Dam Area", type: "common", floors: ["Ground"], areas: ["Park Entry", "Water Treatment Plant", "Green Zone", "Promenade"] },
+  { id: "city-b4", name: "RMC HQ", type: "administrative", floors: ["Ground", "1st", "2nd", "3rd", "4th"], areas: ["Commissioner Office", "Tax Dept", "Town Planning", "Citizen Center"] },
+  { id: "city-b5", name: "Civil Hospital", type: "common", floors: ["Ground", "1st", "2nd", "3rd"], areas: ["Emergency Wing", "OPD", "General Ward", "Parking"] },
+  
+  // Industry Nodes
+  { id: "ind-b1", name: "Metoda GIDC Sector 3", type: "common", floors: ["Ground", "1st"], areas: ["Foundry Bay A", "Heavy Welding Bay", "Logistics", "Office"] },
+  { id: "ind-b2", name: "Shapar Cluster B", type: "common", floors: ["Ground"], areas: ["Line 4 Machining", "Auto-Component Assembly", "Charging Bay", "Store"] },
+  { id: "ind-b3", name: "Aji Industrial Phase II", type: "common", floors: ["Ground", "1st"], areas: ["Precision Gear Bay", "CNC Unit", "Inspection Lab", "Loading Dock"] },
 ];
 
 export const CAMPUS_CATEGORIES = [
@@ -205,19 +232,43 @@ export const HOSTEL_CATEGORIES = [
   "Room Maintenance", "Washroom", "Water Supply", "Electrical", "Mess/Food", "Common Area", "Pest Control", "Security", "Other"
 ];
 
+export const CITY_CATEGORIES = [
+  "Road Infrastructure", "Waste Management", "Water Supply", "Electricity", "Public Safety", "Sanitation", "Social Relief", "Encroachment", "Other"
+];
+
+export const INDUSTRY_CATEGORIES = [
+  "Equipment Failure", "Safety Compliance", "HSE", "Machining", "Logistics", "Ventilation", "Fire Safety", "Electrical", "Other"
+];
+
 // ─── Users ───
 export const MOCK_USERS: UserProfile[] = [
-  { id: "00000000-0000-0000-0000-000000000001", name: "Arjun Mehta", email: "student@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023001", rollNo: "42", mobile: "9876543210", batch: "2023-27", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "arjun_2026" },
-  { id: "00000000-0000-0000-0000-000000000002", name: "Priya Sharma", email: "hosteller@demo.campusvoice.app", role: "hosteller", department: "Electronics", enrollmentNo: "EC2023015", rollNo: "15", mobile: "9876543211", batch: "2023-27", hostelName: "Hostel B - Girls", roomNumber: "B-204", trustPoints: 62, warningCount: 0, monthlyReportsUsed: 4, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "priya_2026" },
-  { id: "00000000-0000-0000-0000-000000000010", name: "Vikram Singh", email: "student2@demo.campusvoice.app", role: "student", department: "Mechanical", enrollmentNo: "ME2023009", rollNo: "09", mobile: "9876543220", batch: "2023-27", trustPoints: 45, warningCount: 0, monthlyReportsUsed: 1, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-18", password: "vikram_2026" },
+  { id: "00000000-0000-0000-0000-000000000001", name: "Arjun Mehta", email: "student@demo.campusvoice.app", role: "student", tenant: "campus", department: "Computer Science", enrollmentNo: "CS2023001", rollNo: "42", mobile: "9876543210", batch: "2023-27", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "arjun_2026" },
+  { id: "00000000-0000-0000-0000-000000000002", name: "Priya Sharma", email: "hosteller@demo.campusvoice.app", role: "hosteller", tenant: "campus", department: "Electronics", enrollmentNo: "EC2023015", rollNo: "15", mobile: "9876543211", batch: "2023-27", hostelName: "Hostel B - Girls", roomNumber: "B-204", trustPoints: 62, warningCount: 0, monthlyReportsUsed: 4, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-15", password: "priya_2026" },
+  { id: "00000000-0000-0000-0000-000000000010", name: "Vikram Singh", email: "student2@demo.campusvoice.app", role: "student", tenant: "campus", department: "Mechanical", enrollmentNo: "ME2023009", rollNo: "09", mobile: "9876543220", batch: "2023-27", trustPoints: 45, warningCount: 0, monthlyReportsUsed: 1, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-18", password: "vikram_2026" },
   { id: "00000000-0000-0000-0000-000000000011", name: "Ananya Iyer", email: "student3@demo.campusvoice.app", role: "student", department: "Computer Science", enrollmentNo: "CS2023045", rollNo: "45", mobile: "9876543221", batch: "2023-27", trustPoints: 38, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-20", password: "ananya_2026" },
   { id: "00000000-0000-0000-0000-000000000012", name: "Rohan Das", email: "student4@demo.campusvoice.app", role: "student", department: "Civil", enrollmentNo: "CV2023022", rollNo: "22", mobile: "9876543222", batch: "2023-27", trustPoints: 25, warningCount: 0, monthlyReportsUsed: 3, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-01-22", password: "rohan_2026" },
   { id: "00000000-0000-0000-0000-000000000003", name: "Dr. Ramesh Iyer", email: "faculty@demo.campusvoice.app", role: "faculty", department: "Computer Science", facultyId: "FAC-CS-012", mobile: "9876543212", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "ramesh_2026" },
   { id: "00000000-0000-0000-0000-000000000013", name: "Dr. Sarah Khan", email: "faculty2@demo.campusvoice.app", role: "faculty", department: "Electronics", facultyId: "FAC-EC-008", mobile: "9876543223", trustPoints: 78, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-12", password: "sarah_2026" },
-  { id: "00000000-0000-0000-0000-000000000004", name: "Sunil Kumar", email: "staff@demo.campusvoice.app", role: "staff", staffId: "STF-MNT-005", mobile: "9876543213", assignedArea: "Main Academic Block, Science Block", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "sunil_2026" },
+  { id: "00000000-0000-0000-0000-000000000004", name: "Sunil Kumar", email: "staff@demo.campusvoice.app", role: "staff", tenant: "campus", staffId: "STF-MNT-005", mobile: "9876543213", assignedArea: "Main Academic Block, Science Block", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "sunil_2026" },
   { id: "00000000-0000-0000-0000-000000000005", name: "Mrs. Kavita Nair", email: "warden@demo.campusvoice.app", role: "warden", mobile: "9876543214", assignedHostels: ["Hostel B - Girls", "Hostel C - PG"], trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-10", password: "kavita_2026" },
-  { id: "00000000-0000-0000-0000-000000000006", name: "Rajesh Gupta", email: "admin@demo.campusvoice.app", role: "admin", mobile: "9876543215", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
-  { id: "00000000-0000-0000-0000-000000000007", name: "System Developer", email: "developer@demo.campusvoice.app", role: "developer", mobile: "9876543216", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "00000000-0000-0000-0000-000000000006", name: "Rajesh Gupta", email: "admin@demo.campusvoice.app", role: "admin", tenant: "campus", mobile: "9876543215", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "00000000-0000-0000-0000-000000000007", name: "System Developer", email: "developer@demo.campusvoice.app", role: "developer", tenant: "campus", mobile: "9876543216", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 99, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+
+  // City Users
+  { id: "city-mc-01", name: "Official Anil", email: "mc_official@demo.cityvoice.app", role: "mc_official", tenant: "city", trustPoints: 100, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "city-ngo-01", name: "GreenEarth NGO", email: "ngo@demo.cityvoice.app", role: "ngo_coordinator", tenant: "city", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "city-vol-01", name: "Amit Volunteer", email: "volunteer@demo.cityvoice.app", role: "volunteer", tenant: "city", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "city-citizen-01", name: "Rahul Citizen", email: "citizen@demo.cityvoice.app", role: "citizen", tenant: "city", trustPoints: 50, warningCount: 0, monthlyReportsUsed: 2, monthlyReportLimit: 15, accountStatus: "active", createdAt: "2026-02-01", password: "demo123" },
+  
+  // Industry Users
+  { id: "ind-plant-head-01", name: "Sarah Connor", email: "plant_head@demo.industry.app", role: "plant_head", tenant: "industry", trustPoints: 100, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-01", password: "demo123" },
+  { id: "ind-worker-01", name: "John Doe", email: "floor_worker@demo.industry.app", role: "floor_worker", tenant: "industry", trustPoints: 60, warningCount: 0, monthlyReportsUsed: 5, monthlyReportLimit: 50, accountStatus: "active", createdAt: "2026-02-15", password: "demo123" },
+  { id: "ind-shift-mgr-01", name: "Mike Ross", email: "shift_manager@demo.industry.app", role: "shift_manager", tenant: "industry", assignedArea: "Assembly Line B", trustPoints: 85, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-20", password: "demo123" },
+  { id: "ind-tech-01", name: "FixIt Tech Services", email: "maintenance_tech@demo.industry.app", role: "maintenance_tech", tenant: "industry", trustPoints: 95, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-10", password: "demo123" },
+  { id: "city-vol-02", name: "Janvi Sanghavi", email: "vol2@demo.cityvoice.app", role: "volunteer", tenant: "city", trustPoints: 70, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-03-01", password: "demo123" },
+  { id: "city-vol-03", name: "Pratik Vora", email: "vol3@demo.cityvoice.app", role: "volunteer", tenant: "city", trustPoints: 92, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-02-15", password: "demo123" },
+  { id: "ind-shift-mgr-02", name: "Louis Litt", email: "shift2@demo.industry.app", role: "shift_manager", tenant: "industry", assignedArea: "Heavy Foundry Unit", trustPoints: 88, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 999, accountStatus: "active", createdAt: "2026-01-25", password: "demo123" },
+  { id: "student-5", name: "Ishaan Trivedi", email: "student5@demo.campusvoice.app", role: "student", tenant: "campus", department: "Computer Science", enrollmentNo: "CS2023088", trustPoints: 55, warningCount: 0, monthlyReportsUsed: 0, monthlyReportLimit: 7, accountStatus: "active", createdAt: "2026-03-10", password: "demo123" },
 ];
 
 export const DEFAULT_SETTINGS: SystemSettings = {
@@ -261,12 +312,13 @@ export const DEFAULT_SETTINGS: SystemSettings = {
     faculty: 99
   },
   studentThreshold: 25,
-  campusName: "Greenwood University",
+  campusName: "Rajkot Digital Hub",
   primaryColor: "#0f172a",
   maintenanceMode: false,
 };
 
 export const MOCK_ISSUES: Issue[] = [
+  // ── Campus Issues ──
   {
     id: "iss-001",
     title: "Structural Crack in Academic Block Podium",
@@ -308,20 +360,404 @@ export const MOCK_ISSUES: Issue[] = [
     supports: 5,
     createdAt: new Date(Date.now() - 86400000).toISOString(),
     updatedAt: new Date(Date.now() - 86400000).toISOString()
+  },
+
+  // ── City Mock Issues ──
+  // ── Rajkot City Mock Issues (RMC) ──
+  { 
+    id: "city-001", 
+    title: "Major Pothole Cluster - Kalavad Road", 
+    description: "Deep potholes near Kotecha Chowk causing major traffic jams and safety risks for Rajkot commuters.", 
+    domain: "city", 
+    category: "Infrastructure", 
+    subcategory: "Roads",
+    building: "RMC Ward 10 - Kalavad Road", 
+    floor: "Ground", 
+    area: "Kotecha Chowk Junction", 
+    severity: "critical", 
+    status: "assigned", 
+    reporterId: "city-citizen-01", 
+    reporterName: "Rahul Citizen", 
+    assignedStaffId: "city-mc-01", 
+    assignedStaffName: "Official Anil", 
+    imageUrl: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800", 
+    upvotes: 124, 
+    downvotes: 1, 
+    supports: 56, 
+    createdAt: new Date(Date.now() - 86400000 * 15).toISOString(), 
+    updatedAt: new Date(Date.now() - 86400000 * 3).toISOString(), 
+    slaDeadline: new Date(Date.now() - 86400000 * 7).toISOString(), 
+    slaBreached: true, 
+    penaltyIncurred: 18500, 
+    vendorId: "vendor-rmc-roads", 
+    vendorName: "Rajkot Municipal Roadways" 
+  },
+  { 
+    id: "city-002", 
+    title: "Streetlight Cluster Failure - Yagnik Road", 
+    title: "Streetlight Failure - Yagnik Road", 
+    description: "Complete dark zone for 500m. Safety concern for commuters at night.", 
+    domain: "city", 
+    category: "Electricity", 
+    building: "Ward 7 (Yagnik Rd)", 
+    floor: "Ground", 
+    area: "Yagnik Road Stretch", 
+    severity: "high", 
+    status: "assigned", 
+    reporterId: "city-vol-01", 
+    reporterName: "Amit Volunteer", 
+    assignedStaffId: "city-official-02", 
+    assignedStaffName: "RMC Electrical Dept", 
+    imageUrl: "https://images.unsplash.com/photo-1518101645466-7795885ff8f8?w=800", 
+    upvotes: 42, 
+    downvotes: 0, 
+    supports: 20, 
+    createdAt: new Date(Date.now() - 86400000 * 5).toISOString(), 
+    updatedAt: new Date(Date.now() - 86400000).toISOString(), 
+    slaDeadline: new Date(Date.now() - 86400000).toISOString(), 
+    slaBreached: true, 
+    penaltyIncurred: 7500, 
+    vendorId: "vendor-light-rajkot", 
+    vendorName: "Saurashtra Lighting Corp" 
+  },
+  { 
+    id: "city-003", 
+    title: "Stray Cattle Menace near Race Course", 
+    description: "Cattle blocking main entrance of the park. Traffic congestion and risk of accidents.", 
+    domain: "city", 
+    category: "Public Safety", 
+    building: "Race Course Park", 
+    floor: "Ground", 
+    area: "Main Gate", 
+    severity: "medium", 
+    status: "submitted", 
+    reporterId: "city-citizen-01", 
+    reporterName: "Rahul Citizen", 
+    imageUrl: "https://images.unsplash.com/photo-1590008589254-28b981358a98?w=800", 
+    upvotes: 25, 
+    downvotes: 1, 
+    supports: 12, 
+    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(), 
+    updatedAt: new Date(Date.now() - 3600000 * 3).toISOString() 
+  },
+  { 
+    id: "city-004", 
+    title: "Garbage Pile-up - Aji Dam Area", 
+    description: "Garbage not collected for 4 days. Foul smell and health hazard.", 
+    domain: "city", 
+    category: "Sanitation", 
+    building: "Aji Dam Area", 
+    floor: "Ground", 
+    area: "Green Zone", 
+    severity: "high", 
+    status: "verification_pending", 
+    reporterId: "city-vol-01", 
+    reporterName: "Amit Volunteer", 
+    imageUrl: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=800", 
+    upvotes: 30, 
+    downvotes: 0, 
+    supports: 15, 
+    createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), 
+    updatedAt: new Date().toISOString(), 
+    title: "Stray Cattle Removal - University Road", 
+    description: "Large group of cattle blocking main University Road near Saurashtra University gate.", 
+    domain: "city", 
+    category: "Animal Welfare", 
+    subcategory: "Stray Management",
+    building: "RMC Ward 8 - University Road", 
+    floor: "Street", 
+    area: "University Gate", 
+    severity: "high", 
+    status: "submitted", 
+    reporterId: "city-vol-01", 
+    reporterName: "Amit Volunteer", 
+    imageUrl: "https://images.unsplash.com/photo-1596401057633-53105179463e?w=800", 
+    upvotes: 35, 
+    downvotes: 0, 
+    supports: 12, 
+    createdAt: new Date().toISOString(), 
+    updatedAt: new Date().toISOString() 
+  },
+  { 
+    id: "city-005", 
+    title: "Blood Donation Drive - Civil Hospital", 
+    description: "NGO coordinating emergency blood drive for Rajkot Civil Hospital.", 
+    domain: "city", 
+    category: "Social Relief", 
+    subcategory: "Healthcare",
+    building: "Rajkot Civil Hospital", 
+    floor: "Ground", 
+    area: "Blood Bank Wing", 
+    severity: "medium", 
+    status: "in_progress", 
+    reporterId: "city-ngo-01", 
+    reporterName: "Rajkot Seva NGO", 
+    imageUrl: "https://images.unsplash.com/photo-1615461066841-6116ecaaba7f?w=800", 
+    upvotes: 350, 
+    downvotes: 0, 
+    supports: 180, 
+    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(), 
+    updatedAt: new Date().toISOString() 
+  },
+
+  // ── Rajkot Industry Mock Issues (GIDC) ──
+  { 
+    id: "ind-001", 
+    title: "Induction Furnace Thermal Outlier", 
+    description: "Main furnace in Casting Unit 3 showing 15% temperature fluctuation. Risk of metal splash in foundry.", 
+    domain: "industry", 
+    category: "Equipment Failure", 
+    subcategory: "Foundry",
+    building: "Metoda GIDC Sector 3", 
+    floor: "Ground", 
+    area: "Foundry Bay A", 
+    severity: "critical", 
+    status: "assigned", 
+    reporterId: "ind-worker-01", 
+    reporterName: "John Doe", 
+    assignedStaffId: "ind-tech-01", 
+    assignedStaffName: "Rajkot Engineering Tech", 
+    imageUrl: "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800", 
+    upvotes: 28, 
+    downvotes: 0, 
+    supports: 14, 
+    createdAt: new Date(Date.now() - 86400000 * 5).toISOString(), 
+    updatedAt: new Date(Date.now() - 86400000).toISOString(), 
+    slaDeadline: new Date(Date.now() - 86400000 * 1).toISOString(), 
+    slaBreached: true, 
+    penaltyIncurred: 12000, 
+    vendorId: "vendor-ind-mnt", 
+    vendorName: "Saurashtra Industrial Tech" 
+  },
+  { 
+    id: "ind-002", 
+    title: "Lathe Machine Guarding Violation", 
+    description: "Safety guard removed on Auto-Component Line 4. High risk of entanglement.", 
+    domain: "industry", 
+    category: "Safety Compliance", 
+    subcategory: "Machine Safety",
+    building: "Shapar Cluster B", 
+    floor: "Ground", 
+    area: "Line 4 Machining", 
+    severity: "high", 
+    status: "in_progress", 
+    reporterId: "ind-shift-mgr-01", 
+    reporterName: "Mike Ross", 
+    assignedStaffId: "ind-tech-01", 
+    assignedStaffName: "Rajkot Engineering Tech", 
+    imageUrl: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800", 
+    upvotes: 15, 
+    downvotes: 0, 
+    supports: 8, 
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(), 
+    updatedAt: new Date().toISOString(), 
+    slaDeadline: new Date(Date.now() + 3600000 * 4).toISOString(), 
+    slaBreached: false, 
+    penaltyIncurred: 0, 
+    vendorId: "vendor-ind-mnt", 
+    vendorName: "Saurashtra Industrial Tech" 
+  },
+  { 
+    id: "ind-003", 
+    title: "CNC Spindle Vibration - Precision Gears", 
+    description: "Excessive noise in CNC unit. Potentially bearing failure in spindle affecting part tolerance.", 
+    domain: "industry", 
+    category: "Equipment Maintenance", 
+    subcategory: "Machining",
+    building: "Aji Industrial Phase II", 
+    floor: "Ground", 
+    area: "Precision Gear Bay", 
+    severity: "high", 
+    status: "verification_pending", 
+    reporterId: "ind-worker-01", 
+    reporterName: "John Doe", 
+    imageUrl: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800", 
+    upvotes: 12, 
+    downvotes: 0, 
+    supports: 4, 
+    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(), 
+    updatedAt: new Date().toISOString(), 
+    resolutionImageUrl: "https://images.unsplash.com/photo-1581092162453-3d014f3460f1?w=800", 
+    aiVerificationScore: 92, 
+    userVerificationStatus: "pending", 
+    vendorId: "vendor-cnc-fix", 
+    vendorName: "Rajkot CNC Services", 
+    slaDeadline: new Date(Date.now() + 86400000).toISOString(), 
+    slaBreached: false, 
+    penaltyIncurred: 0 
+  },
+  { 
+    id: "ind-004", 
+    title: "Oil Mist Extraction Failure - Welding Bay", 
+    description: "Exhaust fans non-functional. Accumulation of weld fumes creating respiratory hazard.", 
+    domain: "industry", 
+    category: "HSE", 
+    subcategory: "Ventilation",
+    building: "Metoda GIDC Sector 3", 
+    floor: "Ground", 
+    area: "Heavy Welding Bay", 
+    severity: "high", 
+    status: "community_review", 
+    reporterId: "ind-shift-mgr-01", 
+    reporterName: "Mike Ross", 
+    imageUrl: "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800", 
+    upvotes: 8, 
+    downvotes: 0, 
+    supports: 3, 
+    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(), 
+    updatedAt: new Date(Date.now() - 3600000 * 12).toISOString() 
+  },
+  { 
+    id: "ind-005", 
+    title: "Forklift Battery Overheating", 
+    description: "Charging station 4 showing smoke. Potential thermal runaway in lead-acid battery.", 
+    domain: "industry", 
+    category: "Fire Safety", 
+    subcategory: "Logistics",
+    building: "Shapar Cluster B", 
+    floor: "Ground", 
+    area: "Charging Bay", 
+    severity: "critical", 
+    status: "assigned", 
+    reporterId: "ind-worker-01", 
+    reporterName: "John Doe", 
+    assignedStaffId: "ind-tech-01", 
+    assignedStaffName: "Rajkot Engineering Tech", 
+    imageUrl: "https://images.unsplash.com/photo-1618174246800-4b214df17120?w=800", 
+    upvotes: 45, 
+    downvotes: 0, 
+    supports: 18, 
+    createdAt: new Date(Date.now() - 3600000).toISOString(), 
+    updatedAt: new Date(Date.now() - 3600000).toISOString() 
+  },
+  {
+    id: "iss-003",
+    title: "Water Leakage in Hostel B Washroom",
+    description: "Continuous leakage from the main overhead tank pipe. Flooding in the 2nd floor corridor.",
+    domain: "hostel",
+    category: "Plumbing",
+    building: "Hostel B - Girls",
+    floor: "2nd",
+    area: "Main Washroom",
+    severity: "high",
+    status: "submitted",
+    reporterId: "00000000-0000-0000-0000-000000000002",
+    reporterName: "Priya Sharma",
+    imageUrl: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=800",
+    upvotes: 12,
+    downvotes: 0,
+    supports: 4,
+    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: "iss-004",
+    title: "Broken AC in CS Lab 204",
+    description: "The main split AC in the laboratory is making a loud grinding noise and not cooling. Temperature is rising, making it difficult for students to work.",
+    domain: "campus",
+    category: "Electrical",
+    building: "Main Academic Block",
+    floor: "2nd",
+    area: "Lab 204",
+    severity: "medium",
+    status: "in_progress",
+    reporterId: "00000000-0000-0000-0000-000000000001",
+    reporterName: "Arjun Mehta",
+    imageUrl: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800",
+    upvotes: 23,
+    downvotes: 0,
+    supports: 8,
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - 3600000).toISOString()
+  },
+  {
+    id: "iss-005",
+    title: "Projector Malfunction in Hall 101",
+    description: "The ceiling-mounted projector is showing a 'Lamp Replace' warning and flickering constantly during lectures.",
+    domain: "campus",
+    category: "IT/Network",
+    building: "Main Academic Block",
+    floor: "Ground",
+    area: "Lecture Hall 101",
+    severity: "medium",
+    status: "assigned",
+    reporterId: "00000000-0000-0000-0000-000000000003",
+    reporterName: "Dr. Ramesh Iyer",
+    imageUrl: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=800",
+    upvotes: 15,
+    downvotes: 0,
+    supports: 5,
+    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString(),
+    assignedStaffId: "00000000-0000-0000-0000-000000000004",
+    assignedStaffName: "Sunil Kumar"
+  },
+  {
+    id: "iss-006",
+    title: "Wifi Dead Zone - Hostel A South Wing",
+    description: "The access point near room A-305 seems to be down. No signal in the entire south wing corridor for the past 24 hours.",
+    domain: "hostel",
+    category: "IT/Network",
+    building: "Hostel A - Boys",
+    floor: "3rd",
+    area: "South Wing",
+    severity: "medium",
+    status: "community_supported",
+    reporterId: "00000000-0000-0000-0000-000000000002",
+    reporterName: "Priya Sharma",
+    imageUrl: "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=800",
+    upvotes: 38,
+    downvotes: 1,
+    supports: 12,
+    createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString()
+  },
+  {
+    id: "city-006",
+    title: "Clogged Drainage - Trikon Baug",
+    description: "Severe water logging after minor rain due to blocked drainage vents. Foul odor in the market area.",
+    domain: "city",
+    category: "Sanitation",
+    building: "Ward 7 (Yagnik Rd)",
+    floor: "Ground",
+    area: "Trikon Baug Junction",
+    severity: "high",
+    status: "assigned",
+    reporterId: "city-citizen-01",
+    reporterName: "Rahul Citizen",
+    assignedStaffId: "city-mc-01",
+    assignedStaffName: "Official Anil",
+    imageUrl: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800",
+    upvotes: 85,
+    downvotes: 0,
+    supports: 32,
+    createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+    updatedAt: new Date().toISOString(),
+    slaDeadline: new Date(Date.now() + 86400000).toISOString(),
+    vendorName: "Rajkot Civil Maintenance"
   }
 ];
 
 const INITIAL_AUDIT_LOGS: AuditLog[] = [
   { id: "00000000-0000-4000-a000-000000000001", actorId: "00000000-0000-0000-0000-000000000007", actorName: "System Core", actorRole: "developer", action: "settings_update", targetEntity: "System", targetId: "00000000-0000-0000-0000-000000000000", details: "Synchronized geofence parameters with Supabase structural node.", timestamp: new Date(Date.now() - 3600000).toISOString() },
   { id: "00000000-0000-4000-a000-000000000002", actorId: "00000000-0000-0000-0000-000000000006", actorName: "Rajesh Gupta", actorRole: "admin", action: "user_lock", targetEntity: "User", targetId: "00000000-0000-0000-0000-000000000002", details: "Administrative account suspension enforced for security protocol violation.", timestamp: new Date(Date.now() - 7200000).toISOString() },
-  { id: "00000000-0000-4000-a000-000000000003", actorId: "00000000-0000-0000-0000-000000000003", actorName: "Dr. Ramesh Iyer", actorRole: "faculty", action: "issue_endorse", targetEntity: "Issue", targetId: "00000000-0000-0000-0000-000000000000", details: "Protocol endorsement generated for mechanical failure in Science Block.", timestamp: new Date(Date.now() - 10800000).toISOString() }
+  { id: "00000000-0000-4000-a000-000000000003", actorId: "00000000-0000-0000-0000-000000000003", actorName: "Dr. Ramesh Iyer", actorRole: "faculty", action: "issue_endorse", targetEntity: "Issue", targetId: "00000000-0000-0000-0000-000000000000", details: "Protocol endorsement generated for mechanical failure in Science Block.", timestamp: new Date(Date.now() - 10800000).toISOString() },
+  { id: "00000000-0000-4000-a000-000000000004", actorId: "00000000-0000-0000-0000-000000000007", actorName: "System Core", actorRole: "developer", action: "firewall_ping", targetEntity: "Network", targetId: "edge-node-01", details: "Global edge node heartbeat detected. Latency within nominal bounds.", timestamp: new Date(Date.now() - 1800000).toISOString() },
+  { id: "00000000-0000-4000-a000-000000000005", actorId: "00000000-0000-0000-0000-000000000006", actorName: "Rajesh Gupta", actorRole: "admin", action: "vendor_audit", targetEntity: "Vendor", targetId: "vendor-light-rajkot", details: "Automated SLA compliance audit triggered for Saurashtra Lighting Corp.", timestamp: new Date(Date.now() - 5400000).toISOString() }
+];
+
+const MOCK_NOTIFICATIONS: Notification[] = [
+  { id: "notif-1", title: "Institutional Update", message: "Rajkot Digital Hub has migrated to the new decentralized reporting protocol.", type: "announcement", targetRole: "all", timestamp: new Date(Date.now() - 86400000).toISOString(), read: false },
+  { id: "notif-2", title: "Emergency Alert", message: "Heavy rainfall predicted in Ward 7. All volunteers stay on standby.", type: "emergency", targetRole: "volunteer", timestamp: new Date(Date.now() - 3600000).toISOString(), read: false },
+  { id: "notif-3", title: "Policy Update", message: "New trust score calculation algorithm is now live.", type: "policy_update", targetRole: "admin", timestamp: new Date(Date.now() - 172800000).toISOString(), read: true },
+  { id: "notif-4", title: "Maintenance", message: "Campus server maintenance scheduled for Sunday 2 AM.", type: "maintenance", targetRole: "all", timestamp: new Date(Date.now() - 43200000).toISOString(), read: false }
 ];
 
 // --- In-Memory State ---
 let _issues: Issue[] = [...MOCK_ISSUES];
 let _trustHistory: TrustEntry[] = [];
 let _warnings: Warning[] = [];
-let _notifications: Notification[] = [];
+let _notifications: Notification[] = [...MOCK_NOTIFICATIONS];
 let _featureReleases: FeatureRelease[] = [];
 let _auditLogs: AuditLog[] = [...INITIAL_AUDIT_LOGS];
 let _settings: SystemSettings = { ...DEFAULT_SETTINGS };
@@ -365,7 +801,6 @@ function loadFromStorage<T>(key: string, defaultData: T): T {
 }
 
 // Initial hydration from storage
-_issues = loadFromStorage("issues", []);
 _trustHistory = loadFromStorage("trust", []);
 _warnings = loadFromStorage("warnings", []);
 _notifications = loadFromStorage("notifications", []);
@@ -378,12 +813,28 @@ _auditLogs = _auditLogs.filter(entry =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.actorId) || 
   entry.actorId.includes("-0000-0000-0000-")
 );
-
 _settings = loadFromStorage("settings", { ...DEFAULT_SETTINGS });
-// Ensure internal keys are present even if storage is missing some
+// Force Rajkot branding if legacy Greenwood is detected
+if (_settings.campusName === "Greenwood University") {
+  _settings.campusName = "Rajkot Digital Hub";
+}
 _settings = { ...DEFAULT_SETTINGS, ..._settings };
 
 _users = loadFromStorage("users", [...MOCK_USERS]);
+// Ensure all Rajkot demo users exist
+MOCK_USERS.forEach(mockUser => {
+  if (!_users.find(u => u.id === mockUser.id)) {
+    _users.push(mockUser);
+  }
+});
+
+_issues = loadFromStorage("issues", [...MOCK_ISSUES]);
+// Ensure all Rajkot demo issues exist
+MOCK_ISSUES.forEach(mockIssue => {
+  if (!_issues.find(i => i.id === mockIssue.id)) {
+    _issues.unshift(mockIssue);
+  }
+});
 
 // Migration: ensure all users have passwords
 _users = _users.map(u => {
@@ -681,10 +1132,10 @@ export async function syncWithSupabase() {
               monthlyReportLimit: raw.monthly_report_limit ?? DEFAULT_SETTINGS.monthlyReportLimit,
               communityThreshold: raw.community_threshold ?? DEFAULT_SETTINGS.communityThreshold,
               duplicateWindowHours: raw.duplicate_window_hours ?? DEFAULT_SETTINGS.duplicateWindowHours,
-              warningThresholds: raw.warning_thresholds || DEFAULT_SETTINGS.warningThresholds,
-              trustRewards: raw.trust_rewards || DEFAULT_SETTINGS.trustRewards,
-              trustPenalties: raw.trust_penalties || DEFAULT_SETTINGS.trustPenalties,
-              roleReportLimits: raw.role_report_limits || DEFAULT_SETTINGS.roleReportLimits,
+              warningThresholds: Array.isArray(raw.warning_thresholds) ? raw.warning_thresholds : (typeof raw.warning_thresholds === 'string' ? JSON.parse(raw.warning_thresholds) : DEFAULT_SETTINGS.warningThresholds),
+              trustRewards: Array.isArray(raw.trust_rewards) ? raw.trust_rewards : (typeof raw.trust_rewards === 'string' ? JSON.parse(raw.trust_rewards) : DEFAULT_SETTINGS.trustRewards),
+              trustPenalties: Array.isArray(raw.trust_penalties) ? raw.trust_penalties : (typeof raw.trust_penalties === 'string' ? JSON.parse(raw.trust_penalties) : DEFAULT_SETTINGS.trustPenalties),
+              roleReportLimits: typeof raw.role_report_limits === 'object' ? raw.role_report_limits : (typeof raw.role_report_limits === 'string' ? JSON.parse(raw.role_report_limits) : DEFAULT_SETTINGS.roleReportLimits),
               studentThreshold: raw.student_threshold ?? DEFAULT_SETTINGS.studentThreshold,
               visionAI: raw.vision_ai ?? DEFAULT_SETTINGS.visionAI,
               realtimeProtocol: raw.realtime_protocol ?? DEFAULT_SETTINGS.realtimeProtocol,
@@ -732,6 +1183,23 @@ export function updateIssueStatus(id: string, status: IssueStatus, staffId?: str
   if (staffId) {
     issue.assignedStaffId = staffId;
     issue.assignedStaffName = staffName;
+  }
+
+  // Handle status transition messages and estimations
+  if (status === "assigned" || status === "in_progress") {
+    const timeMap: Record<string, string> = { "low": "5-7", "medium": "3-5", "high": "1-2", "critical": "1" };
+    const days = timeMap[issue.severity] || "3-5";
+    issue.estimated_resolution = `${days} working days`;
+    
+    addNotification({
+      id: nextId(),
+      title: "Task In Progress",
+      message: `Update for "${issue.title}": Task is now ${status === "assigned" ? "assigned" : "active"}. It might be solved in approximately ${days} working days.`,
+      type: "maintenance",
+      targetRole: "student",
+      timestamp: new Date().toISOString(),
+      read: false
+    });
   }
   if (status === "resolved") {
     issue.resolvedAt = new Date().toISOString();
@@ -847,7 +1315,10 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
   
   issue.updatedAt = new Date().toISOString();
   
-  if (issue.upvotes >= _settings.studentThreshold && (issue.status === "community_review" || issue.status === "submitted")) {
+  // SOCIAL MOMENTUM: 30+ (Critical/High) or 50+ (Others) pushes to Supervisor & Staff
+  const momentumThreshold = (issue.severity === "critical" || issue.severity === "high") ? 30 : 50;
+  
+  if (issue.upvotes >= momentumThreshold && (issue.status === "community_review" || issue.status === "submitted")) {
     // Social Momentum: Auto-Escalation to Staff
     const availableStaff = _users.find(u => u.role === "staff");
     if (availableStaff) {
@@ -855,11 +1326,14 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
        issue.assignedStaffId = availableStaff.id;
        issue.assignedStaffName = availableStaff.name;
        
+       const estTime = (issue.severity === "critical" || issue.severity === "high") ? "1-2 working days" : "3-5 working days";
+       issue.estimated_resolution = estTime;
+
        // Notify Student
        addNotification({
          id: nextId(),
-         title: "High Momentum Escalation",
-         message: `Institutional Support: Your report "${issue.title}" received ${_settings.studentThreshold}+ upvotes and has been prioritized for staff attention.`,
+         title: "Institutional Priority Escalation",
+         message: `Status Update: "${issue.title}" received ${momentumThreshold}+ community validations. Priority queue assignment activated. Est. Resolution: ${estTime}.`,
          type: "alert",
          targetRole: "student",
          timestamp: new Date().toISOString(),
@@ -869,8 +1343,8 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
        // Notify Staff
        addNotification({
          id: nextId(),
-         title: "Community Prioritized Task",
-         message: `High momentum report: "${issue.title}" received ${_settings.studentThreshold}+ upvotes. Priority queue assignment activated.`,
+         title: "High Priority Task Assigned",
+         message: `Momentum Alert: "${issue.title}" (${issue.severity.toUpperCase()}) reached ${momentumThreshold} upvotes. Assigned to your queue.`,
          type: "alert",
          targetRole: "staff",
          timestamp: new Date().toISOString(),
@@ -882,13 +1356,13 @@ export function voteIssue(id: string, type: "upvote" | "downvote", userId: strin
        // Notify Faculty (Academic Supervisor)
        addNotification({
          id: nextId(),
-         title: "Critical Community Alert",
-         message: `Incident "${issue.title}" is gaining significant traction (+25 upvotes). Infrastructure oversight requested.`,
+         title: "Critical Oversight Required",
+         message: `Infrastructure Warning: Incident "${issue.title}" is gaining massive community traction. Supervision requested.`,
          type: "emergency",
          targetRole: "faculty",
          timestamp: new Date().toISOString(),
          read: false,
-         ctaLabel: "View Watchlist",
+         ctaLabel: "Review Case",
          ctaUrl: "/dashboard/faculty/issues"
        });
        
@@ -984,15 +1458,16 @@ export function getIssueStats(filters?: { domain?: IssueDomain }) {
 
 // ─── Exported Constants ───
 export const STATUS_LABELS: Record<IssueStatus, string> = {
-  submitted: "Submitted", ai_validation_pending: "AI Validation Pending", ai_validated: "AI Validated",
+  submitted: "Institutional Log", ai_validation_pending: "AI Validation Pending", ai_validated: "AI Validated",
   community_review: "Community Review", community_supported: "Community Supported", assigned: "Assigned",
-  in_progress: "In Progress", resolved: "Resolved", disputed: "Disputed", closed: "Closed", rejected: "Rejected"
+  in_progress: "In Progress", resolved: "Resolved", disputed: "Disputed", closed: "Closed", rejected: "Rejected",
+  verification_pending: "Verification Pending"
 };
 
 export const STATUS_COLORS: Record<IssueStatus, string> = {
-  submitted: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  submitted: "bg-blue-500/10 text-blue-500 border-blue-500/20",
   ai_validation_pending: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-  ai_validated: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400",
+  ai_validated: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20",
   community_review: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
   community_supported: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
   assigned: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
@@ -1001,6 +1476,7 @@ export const STATUS_COLORS: Record<IssueStatus, string> = {
   disputed: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
   closed: "bg-gray-100 text-gray-700 dark:bg-gray-900/30 dark:text-gray-400",
   rejected: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400",
+  verification_pending: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
 };
 
 export const SEVERITY_COLORS: Record<IssueSeverity, string> = {
@@ -1215,9 +1691,17 @@ export function restoreCompleteState(state: any) {
 }
 
 export function updateUser(id: string, data: Partial<UserProfile>): UserProfile | undefined {
-  _users = _users.map(u => u.id === id ? { ...u, ...data } : u);
   const user = _users.find(u => u.id === id);
   if (!user) return undefined;
+
+  // Apply default quotas if role changed
+  if (data.role && data.role !== user.role) {
+    const roleLimit = _settings.roleReportLimits[data.role] || _settings.monthlyReportLimit;
+    data.monthlyReportLimit = roleLimit;
+  }
+  
+  _users = _users.map(u => u.id === id ? { ...u, ...data } : u);
+  const updatedUser = _users.find(u => u.id === id)!;
   
   // Realtime Update to Supabase
   const dbData: any = {};
@@ -1394,7 +1878,13 @@ export function penalizeUser(userId: string, action: string) {
   const user = _users.find(u => u.id === userId);
   if (!user) return;
   
-  const penalty = _settings.trustPenalties.find(p => p.action === action);
+  let penalties = Array.isArray(_settings.trustPenalties) ? _settings.trustPenalties : [];
+  if (typeof _settings.trustPenalties === 'string') {
+    try { penalties = JSON.parse(_settings.trustPenalties); } catch (e) { penalties = DEFAULT_SETTINGS.trustPenalties; }
+  }
+  if (!penalties || !penalties.length) penalties = DEFAULT_SETTINGS.trustPenalties;
+
+  const penalty = penalties.find(p => p.action === action);
   const points = penalty ? penalty.points : -5;
   
   user.trustPoints += points;
@@ -1456,7 +1946,7 @@ export function penalizeUser(userId: string, action: string) {
   }]).then(({ error }) => { if (error) console.error("Supabase warning sync error:", error); });
 
   // Supabase Sync: User profile (Points & Count)
-  supabase.from("users").update({ 
+  supabase.from("profiles").update({ 
     trust_points: user.trustPoints,
     warning_count: user.warningCount
   }).eq("id", userId).then(({ error }) => { if (error) console.error("Supabase user penalty error:", error); });
@@ -1592,3 +2082,36 @@ export function deleteIssue(id: string): boolean {
 if (IS_BROWSER) {
   syncWithSupabase().catch(err => console.error("Initial Supabase sync failed:", err));
 }
+
+export const NGO_MISSIONS = [
+  { id: "mission-001", title: "Aji River Clean-up", status: "active", category: "Sanitation", location: "Aji River Basin", volunteers: 45, progress: 65, priority: "high", startDate: "2026-05-10" },
+  { id: "mission-002", title: "Summer Water Stations", status: "active", category: "Social Relief", location: "Rajkot West", volunteers: 28, progress: 85, priority: "medium", startDate: "2026-05-01" },
+  { id: "mission-003", title: "Traffic Awareness Drive", status: "planned", category: "Public Safety", location: "Yagnik Road", volunteers: 0, progress: 0, priority: "medium", startDate: "2026-05-20" },
+  { id: "mission-004", title: "Orphanage Food Drive", status: "completed", category: "Social Relief", location: "Mavdi Area", volunteers: 18, progress: 100, priority: "low", startDate: "2026-04-15" },
+  { id: "mission-005", title: "Emergency Medical Camp", status: "active", category: "Healthcare", location: "Civil Hospital Area", volunteers: 35, progress: 40, priority: "critical", startDate: "2026-05-12" },
+  { id: "mission-006", title: "Tree Plantation Drive", status: "planned", category: "Environment", location: "Race Course", volunteers: 0, progress: 0, priority: "low", startDate: "2026-06-05" },
+  { id: "mission-007", title: "Slum Education Program", status: "active", category: "Education", location: "Aji Dam Slums", volunteers: 15, progress: 25, priority: "medium", startDate: "2026-05-08" }
+];
+
+export const NGO_VOLUNTEERS = [
+  { id: "vol-1", name: "Rahul Jadav", skills: ["Medical", "Field Work"], points: 1250, missions: 24, status: "available" },
+  { id: "vol-2", name: "Sita Patel", skills: ["Admin", "Social Media"], points: 840, missions: 15, status: "on-mission" },
+  { id: "vol-3", name: "Amit Shah", skills: ["Driving", "Logistics"], points: 2100, missions: 42, status: "available" },
+  { id: "vol-4", name: "Priya Mehta", skills: ["Teaching", "Counseling"], points: 680, missions: 9, status: "on-mission" },
+  { id: "vol-5", name: "Ketan Doshi", skills: ["Field Work", "Safety"], points: 350, missions: 6, status: "available" },
+  { id: "vol-6", name: "Anjali Varma", skills: ["Medical", "Counseling"], points: 1500, missions: 30, status: "on-mission" },
+  { id: "vol-7", name: "Vikram Rathod", skills: ["Driving", "Mechanic"], points: 420, missions: 5, status: "available" },
+  { id: "vol-8", name: "Meera Joshi", skills: ["Education", "Admin"], points: 960, missions: 18, status: "on-mission" },
+  { id: "vol-9", name: "Deepak Parekh", skills: ["Logistics", "Inventory"], points: 750, missions: 14, status: "available" }
+];
+
+export const NGO_RESOURCES = [
+  { id: "res-1", name: "First Aid Kits", quantity: 150, unit: "units", category: "Medical", warehouse: "Central Hub" },
+  { id: "res-2", name: "Water Tanks (500L)", quantity: 24, unit: "tanks", category: "Logistics", warehouse: "Rajkot West Depot" },
+  { id: "res-3", name: "Reflective Vests", quantity: 450, unit: "units", category: "Safety", warehouse: "Central Hub" },
+  { id: "res-4", name: "Field Tents", quantity: 25, unit: "units", category: "Shelter", warehouse: "Central Hub" },
+  { id: "res-5", name: "Power Generators", quantity: 12, unit: "units", category: "Power", warehouse: "Rajkot West Depot" },
+  { id: "res-6", name: "Oxygen Cylinders", quantity: 60, unit: "units", category: "Medical", warehouse: "Central Hub" },
+  { id: "res-7", name: "Emergency Blankets", quantity: 800, unit: "units", category: "Shelter", warehouse: "Rajkot West Depot" },
+  { id: "res-8", name: "Mobile Radios", quantity: 30, unit: "units", category: "Communication", warehouse: "Central Hub" }
+];
