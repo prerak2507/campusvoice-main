@@ -395,7 +395,6 @@ export const MOCK_ISSUES: Issue[] = [
   { 
     id: "city-002", 
     title: "Streetlight Cluster Failure - Yagnik Road", 
-    title: "Streetlight Failure - Yagnik Road", 
     description: "Complete dark zone for 500m. Safety concern for commuters at night.", 
     domain: "city", 
     category: "Electricity", 
@@ -458,7 +457,10 @@ export const MOCK_ISSUES: Issue[] = [
     downvotes: 0, 
     supports: 15, 
     createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), 
-    updatedAt: new Date().toISOString(), 
+    updatedAt: new Date().toISOString()
+  },
+  {
+    id: "city-007",
     title: "Stray Cattle Removal - University Road", 
     description: "Large group of cattle blocking main University Road near Saurashtra University gate.", 
     domain: "city", 
