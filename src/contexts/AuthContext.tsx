@@ -94,6 +94,9 @@ export const ROLE_DASHBOARD_PATHS: Record<UserRole, string> = {
   ward_supervisor: "/dashboard/city/ward_supervisor",
   municipal_vendor: "/dashboard/city/municipal_vendor",
   mayor: "/dashboard/city/mayor",
+  mc_official: "/dashboard/city/mc_official",
+  ngo_coordinator: "/dashboard/city/ngo_coordinator",
+  volunteer: "/dashboard/city/volunteer",
   // Industry
   floor_worker: "/dashboard/industry/floor_worker",
   shift_manager: "/dashboard/industry/shift_manager",
