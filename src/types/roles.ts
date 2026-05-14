@@ -4,7 +4,7 @@ export type UserRole =
   // Campus Roles
   "student" | "hosteller" | "faculty" | "staff" | "warden" | "admin" | "developer" |
   // City Roles
-  "citizen" | "ward_supervisor" | "municipal_vendor" | "mayor" |
+  "citizen" | "ward_supervisor" | "municipal_vendor" | "mayor" | "mc_official" | "ngo_coordinator" | "volunteer" |
   // Industry Roles
   "floor_worker" | "shift_manager" | "maintenance_tech" | "plant_head";
 
@@ -78,6 +78,9 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   ward_supervisor: "Ward Supervisor",
   municipal_vendor: "Municipal Vendor",
   mayor: "Mayor",
+  mc_official: "MC Official",
+  ngo_coordinator: "NGO Coordinator",
+  volunteer: "Volunteer",
   // Industry
   floor_worker: "Floor Worker",
   shift_manager: "Shift Manager",
@@ -99,6 +102,9 @@ export const ROLE_COLORS: Record<UserRole, string> = {
   ward_supervisor: "bg-orange-500 text-white",
   municipal_vendor: "bg-slate-400 text-white",
   mayor: "bg-red-500 text-white",
+  mc_official: "bg-indigo-600 text-white",
+  ngo_coordinator: "bg-emerald-600 text-white",
+  volunteer: "bg-sky-500 text-white",
   // Industry
   floor_worker: "bg-blue-500 text-white",
   shift_manager: "bg-orange-500 text-white",
