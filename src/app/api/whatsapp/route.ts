@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyzeImageWithGemini } from "@/lib/vision";
-import { supabase } from "@/lib/firebase";
+import { firebase } from "@/lib/firebase";
 
 export async function POST(req: Request) {
   try {
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
           // 3. Create the issue in Firebase
           const issueId = crypto.randomUUID();
           
-          await supabase.from("issues").insert([{
+          await firebase.from("issues").insert([{
             id: issueId,
             title: analysis.title,
             description: `Reported via WhatsApp: ${analysis.description}\n\nOriginal Text: ${incomingMessage}`,

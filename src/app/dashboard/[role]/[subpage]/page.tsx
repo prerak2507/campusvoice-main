@@ -9,7 +9,7 @@ import {
   Warnings, MonthlyUsage, Settings, Notifications, Leaderboard,
   Analytics, Escalations, Verification, Progress, UserManager,
   AuditLogViewer, GovernancePolicy, FeatureConsole, SpatialHub, SystemTerminal, DataManagement,
-  WardenAssignStaff, HostelAnalytics
+  WardenAssignStaff, HostelAnalytics, AIIntelligenceDashboard
 } from "@/components/shared";
 import Unauthorized from "@/components/pages/Unauthorized";
 
@@ -54,7 +54,7 @@ export default function SubpageDispatcher() {
     switch (subpage) {
       case "report": return <ReportIssueForm />;
       case "my-reports": return <MyReportsList userId={user?.id || ""} />;
-      case "issues": return <CommunityReports showHostelTab={true} />;
+      case "issues": return <CommunityReports restrictToDomain="campus" />;
       case "escalations": return <Escalations />;
       case "analytics": return <Analytics />;
       case "trust": return <TrustRewards />;
@@ -65,8 +65,8 @@ export default function SubpageDispatcher() {
 
   if (role === "staff") {
     switch (subpage) {
-      case "campus-tasks": return <CommunityReports />;
-      case "hostel-tasks": return <CommunityReports showHostelTab={true} />;
+      case "campus-tasks": return <CommunityReports restrictToDomain="campus" />;
+      case "hostel-tasks": return <CommunityReports restrictToDomain="hostel" />;
       case "verification": return <Verification />;
       case "progress": return <Progress />;
     }
@@ -74,10 +74,11 @@ export default function SubpageDispatcher() {
 
   if (role === "warden") {
     switch (subpage) {
-      case "reports": return <CommunityReports showHostelTab={true} />;
-      case "community": return <CommunityReports showHostelTab={true} />;
+      case "reports": return <CommunityReports restrictToDomain="hostel" />;
+      case "community": return <CommunityReports restrictToDomain="hostel" />;
       case "assign": return <WardenAssignStaff />;
       case "analytics": return <HostelAnalytics />;
+      case "ai-intel": return <AIIntelligenceDashboard mode="warden" />;
     }
   }
 
@@ -94,6 +95,7 @@ export default function SubpageDispatcher() {
       case "data": return <DataManagement />;
       case "audit": return <AuditLogViewer />;
       case "admin-access": return <SystemTerminal mode="access" />;
+      case "ai-intel": return <AIIntelligenceDashboard mode="full" />;
     }
   }
 

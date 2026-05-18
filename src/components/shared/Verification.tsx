@@ -6,9 +6,45 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Camera, CheckCircle, Clock, MapPin, Hammer, ShieldCheck, AlertTriangle, Image as ImageIcon } from "lucide-react";
+import { Camera, CheckCircle, Clock, MapPin, Hammer, ShieldCheck, AlertTriangle, Image as ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { verifyResolutionWithGemini } from "@/lib/vision";
+
+const compressImage = (base64Str: string): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = base64Str;
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX_WIDTH = 400;
+      const MAX_HEIGHT = 300;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width = Math.round((width * MAX_HEIGHT) / height);
+          height = MAX_HEIGHT;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.6));
+      } else {
+        resolve(base64Str);
+      }
+    };
+  });
+};
 
 export function Verification() {
   const { user } = useAuth();
@@ -16,27 +52,53 @@ export function Verification() {
     getIssues({}).filter(i => (i.status === "assigned" || i.status === "in_progress") && (!i.assignedStaffId || i.assignedStaffId === user?.id))
   );
   const [proofs, setProofs] = useState<Record<string, string>>({});
+  const [verifyingIds, setVerifyingIds] = useState<Record<string, boolean>>({});
 
-  const handleUploadProof = (id: string) => {
-    // Mock image upload
-    setProofs(prev => ({ ...prev, [id]: "https://images.unsplash.com/photo-1581092921461-7d15cb8900ed?auto=format&fit=crop&q=80&w=800" }));
-    toast.success("Forensic Evidence Captured", {
-      description: "Visual proof recorded. Resolution protocol authorized.",
-      className: "rounded-[24px] border-primary/20 bg-primary/5 font-black uppercase text-[10px]"
-    });
-  };
-
-  const handleResolve = (id: string) => {
+  const handleResolve = async (id: string) => {
     if (!proofs[id]) {
       toast.error("Protocol Deviation", { description: "Resolution requires visual verification proof." });
       return;
     }
-    updateIssueStatus(id, "resolved", user?.id, user?.name);
-    setIssues(prev => prev.filter(i => i.id !== id));
-    toast.success("Maintenance Protocol Completed", {
-      description: "Field verification proof recorded and status updated to RESOLVED.",
-      className: "rounded-[24px] border-emerald-500/20 bg-emerald-500/5 font-black uppercase text-[10px]"
-    });
+
+    const issue = issues.find(i => i.id === id);
+    if (!issue) return;
+
+    setVerifyingIds(prev => ({ ...prev, [id]: true }));
+    const toastId = toast.loading("Institutional AI verifying resolution proof...");
+
+    try {
+      const result = await verifyResolutionWithGemini(issue.imageUrl, proofs[id], issue.title);
+
+      if (!result.success) {
+        toast.error("AI Resolution Verification Failed", {
+          id: toastId,
+          description: result.explanation || "AI detected that the issue is still unresolved or the proof is invalid."
+        });
+        // Clear failed proof
+        setProofs(prev => {
+          const updated = { ...prev };
+          delete updated[id];
+          return updated;
+        });
+        return;
+      }
+
+      updateIssueStatus(id, "resolved", user?.id, user?.name);
+      setIssues(prev => prev.filter(i => i.id !== id));
+      toast.success("AI RESOLUTION VERIFIED & RESOLVED!", {
+        id: toastId,
+        description: `Visual inspection score: ${result.confidence}%. ${result.explanation}`
+      });
+    } catch (e: any) {
+      toast.error(e.message || "Visual verification pipeline error.", { id: toastId });
+      setProofs(prev => {
+        const updated = { ...prev };
+        delete updated[id];
+        return updated;
+      });
+    } finally {
+      setVerifyingIds(prev => ({ ...prev, [id]: false }));
+    }
   };
 
   return (
@@ -102,38 +164,70 @@ export function Verification() {
                   </div>
 
                   <div className="w-full lg:w-[320px] space-y-4">
-                    <div 
-                      className={cn(
-                        "aspect-video rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-3 transition-colors cursor-pointer relative overflow-hidden group/upload",
-                        proofs[issue.id] ? "border-emerald-500/40 bg-emerald-500/5 shadow-inner" : "border-border/60 bg-muted/10 group-hover:border-primary/40"
-                      )}
-                      onClick={() => handleUploadProof(issue.id)}
-                    >
-                       {proofs[issue.id] ? (
-                         <>
-                           <img src={proofs[issue.id]} className="absolute inset-0 h-full w-full object-cover" />
-                           <div className="absolute inset-0 bg-emerald-900/40 flex items-center justify-center">
-                              <CheckCircle className="h-10 w-10 text-white" />
-                           </div>
-                         </>
-                       ) : (
-                         <>
-                           <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/upload:opacity-100 transition-opacity" />
-                           <Camera className="h-8 w-8 text-muted-foreground group-hover/upload:text-primary transition-colors" />
-                           <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover/upload:text-primary">Capture Proof Image</span>
-                         </>
+                     <div 
+                       className={cn(
+                         "aspect-video rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-3 transition-colors cursor-pointer relative overflow-hidden group/upload",
+                         proofs[issue.id] ? "border-emerald-500/40 bg-emerald-500/5 shadow-inner" : "border-border/60 bg-muted/10 group-hover:border-primary/40"
                        )}
-                    </div>
+                     >
+                        {proofs[issue.id] ? (
+                          <>
+                            <img src={proofs[issue.id]} className="absolute inset-0 h-full w-full object-cover" />
+                            <div className="absolute inset-0 bg-emerald-900/40 flex items-center justify-center">
+                               <CheckCircle className="h-10 w-10 text-white" />
+                            </div>
+                            <Button 
+                              variant="destructive" size="icon" className="absolute top-2 right-2 rounded-full h-8 w-8 z-20 shadow-md" 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setProofs(prev => {
+                                  const updated = { ...prev };
+                                  delete updated[issue.id];
+                                  return updated;
+                                });
+                              }}
+                            >
+                               <X className="h-4 w-4" />
+                            </Button>
+                          </>
+                        ) : (
+                          <label className="w-full h-full flex flex-col items-center justify-center gap-3 cursor-pointer">
+                            <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover/upload:opacity-100 transition-opacity" />
+                            <Camera className="h-8 w-8 text-muted-foreground group-hover/upload:text-primary transition-colors" />
+                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover/upload:text-primary">Capture Proof Image</span>
+                            <input 
+                              type="file" 
+                              className="hidden" 
+                              accept="image/*" 
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  const reader = new FileReader();
+                                  reader.onloadend = async () => {
+                                    const compressed = await compressImage(reader.result as string);
+                                    setProofs(prev => ({ ...prev, [issue.id]: compressed }));
+                                    toast.success("Forensic Evidence Captured", {
+                                      description: "Visual proof recorded. Resolution protocol authorized.",
+                                      className: "rounded-[24px] border-primary/20 bg-primary/5 font-black uppercase text-[10px]"
+                                    });
+                                  };
+                                  reader.readAsDataURL(file);
+                                }
+                              }} 
+                            />
+                          </label>
+                        )}
+                     </div>
 
                     <Button 
                       className={cn(
                         "w-full h-14 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-lg transition-all hover:scale-[1.02] flex items-center justify-center gap-2",
-                        proofs[issue.id] ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" : "bg-muted text-muted-foreground cursor-not-allowed"
+                        proofs[issue.id] && !verifyingIds[issue.id] ? "bg-primary hover:bg-primary/90 text-white shadow-primary/20" : "bg-muted text-muted-foreground cursor-not-allowed"
                       )}
                       onClick={() => handleResolve(issue.id)}
-                      disabled={!proofs[issue.id]}
+                      disabled={!proofs[issue.id] || verifyingIds[issue.id]}
                     >
-                      <CheckCircle className="h-4 w-4" /> Finalize Verification
+                      <CheckCircle className="h-4 w-4" /> {verifyingIds[issue.id] ? "Analyzing Resolution..." : "Finalize Verification"}
                     </Button>
                     
                     <p className="text-[9px] font-bold text-center text-muted-foreground/40 px-6">

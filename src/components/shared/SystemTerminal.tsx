@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Terminal, HardDrive, Cpu, Network, Zap, Settings, Activity, Server, ActivitySquare, UserPlus, ShieldCheck, ToggleRight, Database, Globe, Lock, Wrench, Eye, Bug } from "lucide-react";
-import { getSettings, updateSettings, subscribeToStore, resetData, enforceGlobalPolicy } from "@/lib/mock-data";
+import { getSettings, updateSettings, subscribeToStore, resetData, enforceGlobalPolicy, addUser, deleteUser } from "@/lib/mock-data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -24,55 +24,68 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
   const [cpuUsage, setCpuUsage] = useState(24);
   const [memUsage, setMemUsage] = useState(45);
   const [netTraffic, setNetTraffic] = useState(12);
-  const [delegates, setDelegates] = useState([
-    { name: "Rajesh Gupta", role: "Root Admin", status: "Verified" },
-    { name: "System Developer", role: "Superuser", status: "Active" },
-    { name: "Vision AI Proxy", role: "Service Account", status: "Cloud-Bound" },
-  ]);
+  const [delegates, setDelegates] = useState<{id?: string, name: string, role: string, status: string}[]>([]);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [newDelegate, setNewDelegate] = useState({ name: "", role: "Superuser", status: "Active" });
+  const [newDelegate, setNewDelegate] = useState({ name: "", role: "Root Admin", status: "Active" });
+
+  useEffect(() => {
+    if (mode === "access") {
+      const loadAdmins = () => {
+        const { getUsers } = require("@/lib/mock-data");
+        const users = getUsers().filter((u: any) => u.role === "admin" || u.role === "developer");
+        setDelegates(users.map((u: any) => ({
+          id: u.id,
+          name: u.name,
+          role: u.role === "developer" ? "Superuser" : "Root Admin",
+          status: u.accountStatus === "active" ? "Active" : "Locked"
+        })));
+      };
+      loadAdmins();
+      const { subscribeToStore } = require("@/lib/mock-data");
+      const unsub = subscribeToStore(loadAdmins);
+      return () => unsub();
+    }
+  }, [mode]);
 
   // Simulate live telemetry
   useEffect(() => {
-    const initialLogs = [
-      "> CampusVoice OS v3.0.0 initializing...",
-      "> Establishing secure connection to Next.js host bridge...",
-      "> Hydration complete. React Fiber tree synchronized.",
-      "> OK Supabase Realtime Socket connected [wss://db.campusvoice.app]",
-      "> Loading cryptographic institutional ledgers...",
-      "> Ready. Structural constraints active.",
-      ""
-    ];
-    setLogs(initialLogs);
+    if (mode !== "telemetry") return;
 
-    const logLines = [
-      "> [WARN] Heartbeat latency spike on node-eu-west-1",
-      "> [INFO] Vision AI proxy flushed. 12 requests processed.",
-      "> [INFO] Role matrix validation successful.",
-      "> [SEC] Unrecognized polygon vertex updated in Admin Geofence.",
-      "> [OK] Cache purge on /api/issues successful.",
-      "> [INFO] SubpageDispatcher triggered lazy hydration."
-    ];
+    const syncLogs = () => {
+      const { getAuditLogs } = require("@/lib/mock-data");
+      const audit = getAuditLogs().slice(0, 15).reverse();
+      const formattedLogs = audit.map((log: any) => 
+        `> [${new Date(log.timestamp).toISOString().split('T')[1].split('.')[0]}] [${log.action.toUpperCase()}] ${log.actorName} (${log.actorRole}) on ${log.targetEntity}: ${log.details}`
+      );
+      
+      const sysLogs = [
+        "> CampusVoice OS v3.0.0 initializing...",
+        "> Establishing secure connection to Next.js host bridge...",
+        "> Hydration complete. React Fiber tree synchronized.",
+        "> OK Firebase Realtime Socket connected [wss://db.campusvoice.app]",
+        "> Loading cryptographic institutional ledgers...",
+        "> Ready. Structural constraints active.",
+        ""
+      ];
 
+      setLogs([...sysLogs, ...formattedLogs].slice(-25));
+    };
+
+    syncLogs();
+    const { subscribeToStore } = require("@/lib/mock-data");
+    const unsub = subscribeToStore(syncLogs);
+    
     const intervalId = setInterval(() => {
-      // Simulate resource changes
-      setCpuUsage(Math.min(100, Math.max(0, cpuUsage + (Math.random() * 10 - 5))));
-      setMemUsage(Math.min(100, Math.max(0, memUsage + (Math.random() * 6 - 3))));
-      setNetTraffic(Math.min(100, Math.max(0, netTraffic + (Math.random() * 20 - 10))));
-
-      // Add random log line
-      if (Math.random() > 0.7) {
-        const newLine = logLines[Math.floor(Math.random() * logLines.length)];
-        setLogs(prev => {
-          const updated = [...prev, `${new Date().toISOString().split('T')[1].split('.')[0]} ${newLine}`];
-          if (updated.length > 20) return updated.slice(updated.length - 20);
-          return updated;
-        });
-      }
+      setCpuUsage(c => Math.min(100, Math.max(0, c + (Math.random() * 10 - 5))));
+      setMemUsage(m => Math.min(100, Math.max(0, m + (Math.random() * 6 - 3))));
+      setNetTraffic(n => Math.min(100, Math.max(0, n + (Math.random() * 20 - 10))));
     }, 2000);
 
-    return () => clearInterval(intervalId);
-  }, []);
+    return () => {
+      clearInterval(intervalId);
+      unsub();
+    };
+  }, [mode]);
 
   useEffect(() => {
     return subscribeToStore(() => setTick(t => t + 1));
@@ -178,7 +191,12 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
             </div>
             <div className="p-4 flex-1 overflow-y-auto space-y-1 text-sm font-medium">
               {logs.map((log, i) => (
-                <div key={i} className={`${log.includes('WARN') ? 'text-amber-400' : log.includes('SEC') ? 'text-red-400' : log.includes('OK') ? 'text-emerald-300' : ''}`}>
+                <div key={i} className={`${
+                  log.includes('WARN') || log.includes('UPDATE') || log.includes('ESCALATE') ? 'text-amber-400' : 
+                  log.includes('SEC') || log.includes('DELETE') || log.includes('REJECT') ? 'text-red-400' : 
+                  log.includes('OK') || log.includes('RESOLVE') || log.includes('VERIFY') ? 'text-emerald-300' : 
+                  log.includes('CREATE') || log.includes('SUBMIT') ? 'text-blue-300' : ''
+                }`}>
                   {log}
                 </div>
               ))}
@@ -242,11 +260,17 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                           toast.error("Handshake Failed", { description: "Principal name required for cryptographic signature." });
                           return;
                         }
-                        setDelegates([...delegates, { ...newDelegate, status: "Pending Sync" }]);
+                        const sysRole: any = newDelegate.role === "Superuser" ? "developer" : "admin";
+                        addUser({
+                          name: newDelegate.name,
+                          email: `${newDelegate.name.toLowerCase().replace(/\s+/g, '')}@admin.campus`,
+                          role: sysRole,
+                          password: `${newDelegate.name.toLowerCase().replace(/\s+/g, '')}_root`
+                        });
                         setIsAddDialogOpen(false);
-                        setNewDelegate({ name: "", role: "Superuser", status: "Active" });
+                        setNewDelegate({ name: "", role: "Root Admin", status: "Active" });
                         toast.success("Identity Provisioned", {
-                          description: `${newDelegate.name} granted ${newDelegate.role} privileges.`,
+                          description: `${newDelegate.name} granted ${sysRole} privileges.`,
                           className: "rounded-2xl font-bold"
                         });
                       }}
@@ -290,8 +314,12 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                           size="sm" 
                           className="text-red-500 hover:text-red-600 hover:bg-red-500/10 h-7 text-[10px] uppercase font-bold"
                           onClick={() => {
-                            setDelegates(delegates.filter((_, idx) => idx !== i));
-                            toast.warning("Access Revoked", { description: `Credentials for ${user.name} have been purged.` });
+                            if (user.id) {
+                              deleteUser(user.id);
+                              toast.warning("Access Revoked", { description: `Credentials for ${user.name} have been purged.` });
+                            } else {
+                              toast.error("Cannot revoke a hardcoded system identity.");
+                            }
                           }}
                         >
                           Revoke
@@ -312,7 +340,7 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                { id: "visionAI", title: "Vision AI Analysis", desc: "Automated image safety and metadata extraction.", icon: Eye },
                { id: "geofenceEnforcement", title: "Geofence Enforcement", desc: "Strict boundary validation for report geo-nodes.", icon: Globe },
                { id: "productionDebugging", title: "Production Debugging", desc: "Expose verbose traces for Next.js server actions.", icon: Bug },
-               { id: "realtimeSocket", title: "Realtime Socket", desc: "WSS connection to the Supabase realtime engine.", icon: Database },
+               { id: "realtimeSocket", title: "Realtime Socket", desc: "WSS connection to the Firebase realtime engine.", icon: Database },
                { id: "protocolHardening", title: "Protocol Hardening", desc: "Cryptographic validation for role-based requests.", icon: Lock },
             ].map((item, i) => (
               <Card key={i} className="border-border/50 shadow-sm transition-all hover:border-primary/50 group bg-card/50">

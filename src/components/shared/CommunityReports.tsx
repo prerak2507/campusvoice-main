@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getIssues, voteIssue, supportIssue, escalateIssue, resolveIssue, updateIssueStatus, getUsers, Issue, IssueDomain, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, subscribeToStore } from "@/lib/mock-data";
+import { getIssues, voteIssue, supportIssue, escalateIssue, resolveIssue, updateIssueStatus, getUsers, Issue, IssueDomain, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, subscribeToStore, isFeatureEnabled } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,23 +12,70 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Search, ThumbsUp, ThumbsDown, Users, MapPin, Clock, ShieldCheck, Filter, ArrowUpRight, Camera, CheckCircle2, Play, Info, X, Zap, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { verifyResolutionWithGemini } from "@/lib/vision";
 
 interface CommunityReportsProps {
   showHostelTab?: boolean;
   filterByStaffId?: string;
   onlyAssigned?: boolean;
+  restrictToDomain?: IssueDomain;
 }
+
+const compressImage = (base64Str: string): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = base64Str;
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX_WIDTH = 400;
+      const MAX_HEIGHT = 300;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width = Math.round((width * MAX_HEIGHT) / height);
+          height = MAX_HEIGHT;
+        }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.6));
+      } else {
+        resolve(base64Str);
+      }
+    };
+    img.onerror = () => resolve(base64Str);
+  });
+};
 
 export function CommunityReports({ 
   showHostelTab = false, 
   filterByStaffId, 
-  onlyAssigned = false 
+  onlyAssigned = false,
+  restrictToDomain
 }: CommunityReportsProps) {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [resolutionImg, setResolutionImg] = useState<string>("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [startingTaskId, setStartingTaskId] = useState<string | null>(null);
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({
+    gear: false,
+    tools: false,
+    geofence: false
+  });
+  const [estTime, setEstTime] = useState("1 hour");
   const [, setTick] = useState(0);
 
   const refresh = () => setTick(t => t + 1);
@@ -39,25 +86,54 @@ export function CommunityReports({
     return () => unsubscribe();
   }, []);
 
-  const handleResolve = (issueId: string) => {
+  const handleResolve = async (issueId: string) => {
     if (!resolutionImg) {
       toast.error("Evidence Required", { description: "You must provide a clear image of the resolved anomaly." });
       return;
     }
+    
+    const issue = getIssues().find(i => i.id === issueId);
+    if (!issue) return;
+    
+    setIsVerifying(true);
+    const toastId = toast.loading("Institutional AI verifying resolution proof...");
+    
     try {
-      resolveIssue(issueId, resolutionImg);
-      toast.success("Resolution Synchronized", { description: "Proof recorded in institutional archives." });
+      const result = await verifyResolutionWithGemini(issue.imageUrl, resolutionImg, issue.title);
+      
+      if (!result.success) {
+        toast.error("Resolution Verification Failed", {
+          id: toastId,
+          description: result.explanation || "AI detected that the issue is still unresolved or the proof is invalid."
+        });
+        setResolutionImg("");
+        setIsVerifying(false);
+        return;
+      }
+      
+      resolveIssue(issueId, resolutionImg, user?.id, user?.name);
+      toast.success("AI RESOLUTION VERIFIED!", {
+        id: toastId,
+        description: `Visual inspection score: ${result.confidence}%. ${result.explanation}`
+      });
       setResolvingId(null);
       setResolutionImg("");
       refresh();
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(e.message || "Visual verification pipeline error.", { id: toastId });
+      setResolutionImg("");
+    } finally {
+      setIsVerifying(false);
     }
   };
 
   const renderIssues = (domain: IssueDomain) => {
     let issues = getIssues({ domain });
-    if (statusFilter !== "all") issues = issues.filter(i => i.status === statusFilter);
+    if (statusFilter !== "all") {
+      issues = issues.filter(i => i.status === statusFilter);
+    } else {
+      issues = issues.filter(i => i.status !== "resolved" && i.status !== "closed");
+    }
     if (search) issues = issues.filter(i => i.title.toLowerCase().includes(search.toLowerCase()));
     
     if (onlyAssigned && filterByStaffId) {
@@ -138,15 +214,15 @@ export function CommunityReports({
               <div className="flex items-center gap-3 pt-4 border-t border-border/40">
                 {user?.role === "staff" ? (
                    <div className="flex-1 flex gap-2">
-                      {issue.status === "assigned" && (
+                      {(issue.status !== "resolved" && issue.status !== "closed" && issue.status !== "rejected" && issue.status !== "in_progress" && issue.status !== "verification_pending") && (
                          <Button 
                            variant="outline" size="sm" className="flex-1 h-11 rounded-2xl font-black text-[10px] uppercase tracking-widest bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border-emerald-500/20"
-                           onClick={() => { updateIssueStatus(issue.id, "in_progress"); refresh(); }}
+                           onClick={() => { setStartingTaskId(issue.id); setChecklist({ gear: false, tools: false, geofence: false }); setEstTime("1 hour"); }}
                          >
                             <Play className="h-3.5 w-3.5 mr-2" /> Start Task
                          </Button>
                       )}
-                      {(issue.status === "in_progress" || issue.status === "assigned") && (
+                      {(issue.status !== "resolved" && issue.status !== "closed" && issue.status !== "rejected" && issue.status !== "verification_pending") && (
                          <Button 
                            variant="default" size="sm" className="flex-1 h-11 rounded-2xl font-black text-[10px] uppercase tracking-widest bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/20"
                            onClick={() => setResolvingId(issue.id)}
@@ -195,11 +271,23 @@ export function CommunityReports({
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          disabled={!isFeatureEnabled("feat-4")}
                           className={cn(
                             "h-9 flex-1 rounded-xl transition-all duration-300",
                             issue.userVotes?.[user?.id || ""] === "upvote" ? "bg-emerald-500/10 text-emerald-600" : "text-muted-foreground hover:text-emerald-600"
                           )}
-                          onClick={() => { if (user) { voteIssue(issue.id, "upvote", user.id); refresh(); } }}
+                          onClick={() => { 
+                            if (user) { 
+                              if (issue.reporterId === user.id) {
+                                toast.error("Action Forbidden", {
+                                  description: "You cannot vote on your own reported issue (even if anonymous)."
+                                });
+                                return;
+                              }
+                              voteIssue(issue.id, "upvote", user.id); 
+                              refresh(); 
+                            } 
+                          }}
                         >
                           <ThumbsUp className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "upvote" ? "fill-emerald-600" : "")} />
                           <span className="text-xs font-black">{issue.upvotes}</span>
@@ -208,11 +296,23 @@ export function CommunityReports({
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          disabled={!isFeatureEnabled("feat-4")}
                           className={cn(
                             "h-9 flex-1 rounded-xl transition-all duration-300",
                             issue.userVotes?.[user?.id || ""] === "downvote" ? "bg-red-500/10 text-red-600" : "text-muted-foreground hover:text-red-600"
                           )}
-                          onClick={() => { if (user) { voteIssue(issue.id, "downvote", user.id); refresh(); } }}
+                          onClick={() => { 
+                            if (user) { 
+                              if (issue.reporterId === user.id) {
+                                toast.error("Action Forbidden", {
+                                  description: "You cannot vote on your own reported issue (even if anonymous)."
+                                });
+                                return;
+                              }
+                              voteIssue(issue.id, "downvote", user.id); 
+                              refresh(); 
+                            } 
+                          }}
                         >
                           <ThumbsDown className={cn("h-3.5 w-3.5 mr-1.5", issue.userVotes?.[user?.id || ""] === "downvote" ? "fill-red-600" : "")} />
                           <span className="text-xs font-black">{issue.downvotes}</span>
@@ -221,6 +321,7 @@ export function CommunityReports({
                         <Button 
                           variant="ghost" 
                           size="sm" 
+                          disabled={!isFeatureEnabled("feat-4")}
                           className={cn(
                             "h-9 flex-1 rounded-xl transition-all duration-300",
                             issue.userSupports?.[user?.id || ""] ? "bg-blue-500/10 text-blue-600" : "text-muted-foreground hover:text-blue-600"
@@ -247,11 +348,88 @@ export function CommunityReports({
   const isHosteller = user?.role === "hosteller";
   const isAdminOrDev = user?.role === "admin" || user?.role === "developer";
   
-  const roleDomainRestriction = isFaculty ? "campus" : isWarden ? "hostel" : null;
-  const showTabs = !roleDomainRestriction && (showHostelTab || isHosteller || isAdminOrDev);
+  const roleDomainRestriction = restrictToDomain || (isFaculty ? "campus" : isWarden ? "hostel" : null);
+  const showTabs = !restrictToDomain && !roleDomainRestriction && (showHostelTab || isHosteller || isAdminOrDev);
   
   return (
     <div className="space-y-4 w-full">
+      {/* Start Task Modal */}
+      {startingTaskId && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+           <Card className="w-full max-w-md bg-card border-border/40 shadow-2xl rounded-[32px] overflow-hidden">
+              <div className="p-8 space-y-6">
+                 <div className="flex justify-between items-center mb-2 font-sans">
+                    <h3 className="text-xl font-black tracking-tight uppercase">Operational Dispatch</h3>
+                    <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setStartingTaskId(null)}>
+                       <X className="h-5 w-5" />
+                    </Button>
+                 </div>
+                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest leading-relaxed">
+                   Verify tactical equipment & logistics checklist before beginning site anomaly rectification.
+                 </p>
+                 
+                 <div className="space-y-3 bg-muted/20 p-4 rounded-2xl border border-border/40">
+                   <div className="flex items-center gap-3 cursor-pointer" onClick={() => setChecklist(c => ({ ...c, gear: !c.gear }))}>
+                     <input type="checkbox" checked={checklist.gear} readOnly className="rounded border-border text-primary focus:ring-primary/20 h-4 w-4 bg-transparent cursor-pointer" />
+                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground/80">Safety & High-Vis Gear Equipped</span>
+                   </div>
+                   <div className="flex items-center gap-3 cursor-pointer" onClick={() => setChecklist(c => ({ ...c, tools: !c.tools }))}>
+                     <input type="checkbox" checked={checklist.tools} readOnly className="rounded border-border text-primary focus:ring-primary/20 h-4 w-4 bg-transparent cursor-pointer" />
+                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground/80">Anomaly Repair Tools Inspected</span>
+                   </div>
+                   <div className="flex items-center gap-3 cursor-pointer" onClick={() => setChecklist(c => ({ ...c, geofence: !c.geofence }))}>
+                     <input type="checkbox" checked={checklist.geofence} readOnly className="rounded border-border text-primary focus:ring-primary/20 h-4 w-4 bg-transparent cursor-pointer" />
+                     <span className="text-[10px] font-black uppercase tracking-widest text-foreground/80">Geofence Coordinates Confirmed</span>
+                   </div>
+                 </div>
+
+                 <div className="space-y-2">
+                   <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground font-sans">Estimated Rectification Time</label>
+                   <Select value={estTime} onValueChange={setEstTime}>
+                     <SelectTrigger className="w-full h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 font-black text-[10px] uppercase tracking-widest font-sans">
+                       <SelectValue placeholder="Select Duration" />
+                     </SelectTrigger>
+                     <SelectContent className="rounded-xl">
+                       <SelectItem value="30 minutes" className="text-xs font-black">30 Minutes</SelectItem>
+                       <SelectItem value="1 hour" className="text-xs font-black">1 Hour</SelectItem>
+                       <SelectItem value="3 hours" className="text-xs font-black">3 Hours</SelectItem>
+                       <SelectItem value="1 day" className="text-xs font-black">1 Working Day</SelectItem>
+                       <SelectItem value="2 days" className="text-xs font-black">2 Working Days</SelectItem>
+                       <SelectItem value="3 days" className="text-xs font-black">3 Working Days</SelectItem>
+                       <SelectItem value="5 days" className="text-xs font-black">5 Working Days (1 Week)</SelectItem>
+                     </SelectContent>
+                   </Select>
+                 </div>
+
+                 <div className="flex gap-3 pt-2">
+                    <Button variant="outline" className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest border-border/60" onClick={() => setStartingTaskId(null)}>Abstain</Button>
+                    <Button 
+                      className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest bg-indigo-600 hover:bg-indigo-700 shadow-xl shadow-indigo-500/20 text-white" 
+                      disabled={!checklist.gear || !checklist.tools || !checklist.geofence}
+                      onClick={() => {
+                        updateIssueStatus(startingTaskId, "in_progress");
+                        const issue = getIssues().find(i => i.id === startingTaskId);
+                        if (issue) {
+                          issue.estimated_resolution = estTime;
+                          const { firebase: fb } = require("@/lib/firebase");
+                          fb.from("issues").update({
+                            estimated_resolution: estTime,
+                            status: "in_progress"
+                          }).eq("id", startingTaskId);
+                        }
+                        toast.success("Operations Dispatched", { description: "Tactical checklist logged. Status updated to Active." });
+                        setStartingTaskId(null);
+                        refresh();
+                      }}
+                    >
+                       Begin Operations
+                    </Button>
+                 </div>
+              </div>
+           </Card>
+        </div>
+      )}
+
       {/* Resolution Modal */}
       {resolvingId && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
@@ -288,7 +466,10 @@ export function CommunityReports({
                              const file = e.target.files?.[0];
                              if (file) {
                                const reader = new FileReader();
-                               reader.onloadend = () => setResolutionImg(reader.result as string);
+                               reader.onloadend = async () => {
+                                  const compressed = await compressImage(reader.result as string);
+                                  setResolutionImg(compressed);
+                                }
                                reader.readAsDataURL(file);
                              }
                           }} />
@@ -297,13 +478,13 @@ export function CommunityReports({
                  </div>
 
                  <div className="flex gap-3 pt-2">
-                    <Button variant="outline" className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest border-border/60" onClick={() => setResolvingId(null)}>Abstain</Button>
+                    <Button variant="outline" className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest border-border/60" onClick={() => { setResolvingId(null); setResolutionImg(""); }}>Cancel</Button>
                     <Button 
                       className="flex-1 h-14 rounded-2xl font-black text-xs uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-600/20 text-white" 
-                      disabled={!resolutionImg}
+                      disabled={!resolutionImg || isVerifying}
                       onClick={() => handleResolve(resolvingId)}
                     >
-                       Commit to Archives
+                       {isVerifying ? "Verifying..." : "Commit to Archives"}
                     </Button>
                  </div>
               </div>

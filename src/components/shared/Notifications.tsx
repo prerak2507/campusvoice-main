@@ -1,10 +1,10 @@
 "use client";
 
-import { getNotifications, markNotificationRead, markAllNotificationsRead, subscribeToStore } from "@/lib/mock-data";
+import { getNotifications, markNotificationRead, markAllNotificationsRead, clearAllNotifications, subscribeToStore } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bell, BellRing, Info, AlertTriangle, ShieldCheck, Megaphone, CheckCircle2, Zap, Clock, ChevronRight } from "lucide-react";
+import { Bell, BellRing, Info, AlertTriangle, ShieldCheck, Megaphone, CheckCircle2, Zap, Clock, ChevronRight, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,12 @@ export function Notifications() {
   const handleMarkAll = () => {
     markAllNotificationsRead(user.role);
     toast.success("Signal matrix cleared.");
+    refresh();
+  };
+
+  const handleClearAll = () => {
+    clearAllNotifications(user.role);
+    toast.success("Signal matrix purged.");
     refresh();
   };
 
@@ -60,16 +66,28 @@ export function Notifications() {
           </div>
         </div>
         
-        {unreadCount > 0 && (
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleMarkAll} 
-            className="h-10 px-6 rounded-xl border-border/50 bg-background shadow-sm hover:bg-muted text-[10px] font-black uppercase tracking-[0.15em] gap-2 transition-all hover:scale-[1.02]"
-          >
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Clear Active Matrix
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {unreadCount > 0 && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleMarkAll} 
+              className="h-10 px-6 rounded-xl border-border/50 bg-background shadow-sm hover:bg-muted text-[10px] font-black uppercase tracking-[0.15em] gap-2 transition-all hover:scale-[1.02]"
+            >
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Acknowledge All
+            </Button>
+          )}
+          {notifications.length > 0 && (
+            <Button 
+              variant="destructive" 
+              size="sm" 
+              onClick={handleClearAll} 
+              className="h-10 px-6 rounded-xl bg-rose-600/10 text-rose-500 border border-rose-500/20 hover:bg-rose-600/20 text-[10px] font-black uppercase tracking-[0.15em] gap-2 transition-all hover:scale-[1.02] hover:text-rose-600"
+            >
+              <X className="h-4 w-4" /> Purge Stream
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-4">

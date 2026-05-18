@@ -6,12 +6,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera, Stars, Float, Grid, Html } from "@react-three/drei";
 import * as THREE from "three";
 import { getIssues, getSettings, updateSettings, subscribeToStore } from "@/lib/mock-data";
-import { Map, Layers3, MapPin, Box, Navigation, Info, Maximize2, Cpu, Globe, AlertTriangle, Flame, Eye, CheckCircle2 } from "lucide-react";
+import { Map, Layers3, MapPin, Box, Navigation, Info, Maximize2, Cpu, Globe, AlertTriangle, Flame, Eye, CheckCircle2, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
 interface SpatialHubProps {
@@ -25,10 +27,35 @@ interface HoverInfo {
   intensity: number;
 }
 
+// ─── 3D Details Components ───
+
+const Tree = ({ position, scale = 1 }: { position: [number, number, number], scale?: number }) => (
+  <group position={position} scale={scale}>
+    {/* Trunk */}
+    <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[0.08, 0.12, 0.8, 5]} />
+      <meshStandardMaterial color="#5c4033" roughness={0.9} />
+    </mesh>
+    {/* Leaves (Clustered for realism) */}
+    <mesh position={[0, 1.2, 0]} castShadow receiveShadow>
+      <sphereGeometry args={[0.6, 7, 7]} />
+      <meshStandardMaterial color="#2d5a27" roughness={0.8} />
+    </mesh>
+    <mesh position={[0.25, 1.0, 0.2]} castShadow receiveShadow>
+      <sphereGeometry args={[0.4, 7, 7]} />
+      <meshStandardMaterial color="#3a7031" roughness={0.8} />
+    </mesh>
+    <mesh position={[-0.25, 1.1, -0.2]} castShadow receiveShadow>
+      <sphereGeometry args={[0.5, 7, 7]} />
+      <meshStandardMaterial color="#244d1e" roughness={0.8} />
+    </mesh>
+  </group>
+);
+
 // ─── 3D Components ───
 
-const Building = ({ position, args, name, intensity, onHover, onUnhover, onClick }: any) => {
-  const meshRef = useRef<THREE.Mesh>(null);
+const Building = ({ position, args, parts, name, intensity, activeLayer, onHover, onUnhover, onClick }: any) => {
+  const groupRef = useRef<THREE.Group>(null);
   const [hovered, setHover] = useState(false);
 
   const handleOver = useCallback((e: any) => {
@@ -47,45 +74,86 @@ const Building = ({ position, args, name, intensity, onHover, onUnhover, onClick
     onClick?.();
   }, [onClick]);
 
+  const buildingParts = parts || [{ pos: [0, 0, 0], size: args }];
+  const highestY = parts 
+    ? Math.max(...parts.map((p: any) => p.pos[1] + p.size[1] / 2))
+    : args[1] / 2;
+
+  const isGround = name.includes("Ground") || name.includes("Park");
+
   return (
-    <group position={position}>
-      <mesh 
-        ref={meshRef}
-        onPointerOver={handleOver}
-        onPointerOut={handleOut}
-        onClick={handleClick}
-      >
-        <boxGeometry args={args} />
-        <meshStandardMaterial 
-          color={hovered ? "#60a5fa" : intensity > 0.7 ? "#f87171" : intensity > 0.3 ? "#fbbf24" : "#1e293b"} 
-          metalness={0.8}
-          roughness={0.2}
-          emissive={hovered ? "#3b82f6" : intensity > 0.7 ? "#ef4444" : intensity > 0.3 ? "#f59e0b" : "#334155"}
-          emissiveIntensity={hovered ? 2.5 : intensity > 0 ? 1.5 : 0.3}
-        />
-      </mesh>
-      {/* Edge Highlight Wireframe */}
-      <mesh>
-        <boxGeometry args={[args[0] + 0.05, args[1] + 0.05, args[2] + 0.05]} />
-        <meshBasicMaterial 
-          color={hovered ? "#60a5fa" : intensity > 0.7 ? "#f87171" : intensity > 0.3 ? "#fbbf24" : "#475569"} 
-          wireframe 
-          transparent 
-          opacity={hovered ? 0.8 : 0.3} 
-        />
-      </mesh>
-      {intensity > 0 && (
-        <mesh position={[0, args[1] / 2 + 0.2, 0]}>
-          <sphereGeometry args={[0.15, 12, 12]} />
-          <meshBasicMaterial color={intensity > 0.7 ? "#ef4444" : "#f59e0b"} />
+    <group 
+      position={position}
+      ref={groupRef}
+      onPointerOver={handleOver}
+      onPointerOut={handleOut}
+      onClick={handleClick}
+    >
+      {buildingParts.map((part: any, i: number) => {
+        const floorHeight = 1;
+        const numFloors = isGround ? 1 : Math.max(1, Math.round(part.size[1] / floorHeight));
+        const actualFloorHeight = part.size[1] / numFloors;
+
+        return (
+          <group key={i} position={part.pos}>
+            {/* Floor Slabs / Terrain */}
+            {Array.from({ length: numFloors }).map((_, f) => (
+              <mesh 
+                key={f} 
+                castShadow 
+                receiveShadow
+                position={[0, -part.size[1]/2 + actualFloorHeight/2 + f * actualFloorHeight, 0]}
+              >
+                <boxGeometry args={[part.size[0], isGround ? actualFloorHeight : actualFloorHeight - 0.15, part.size[2]]} />
+                <meshStandardMaterial 
+                  color={isGround ? "#d6d3d1" : hovered ? "#cbd5e1" : "#e2e8f0"} 
+                  metalness={isGround ? 0 : 0.1}
+                  roughness={isGround ? 1 : 0.9}
+                />
+                
+                {/* Solar Panels on the roof */}
+                {!isGround && f === numFloors - 1 && part.size[1] > 1 && (
+                  <group position={[0, actualFloorHeight / 2 + 0.02, 0]}>
+                    <mesh rotation={[-Math.PI/2, 0, 0]} castShadow receiveShadow>
+                      <planeGeometry args={[part.size[0] - 0.4, part.size[2] - 0.4]} />
+                      <meshStandardMaterial color="#0f172a" metalness={0.9} roughness={0.2} />
+                    </mesh>
+                    <mesh rotation={[-Math.PI/2, 0, 0]}>
+                       <planeGeometry args={[part.size[0] - 0.4, part.size[2] - 0.4, Math.max(1, Math.floor(part.size[0])), Math.max(1, Math.floor(part.size[2]))]} />
+                       <meshBasicMaterial color="#3b82f6" wireframe opacity={0.2} transparent />
+                    </mesh>
+                  </group>
+                )}
+              </mesh>
+            ))}
+            {/* Inner Core (Windows) */}
+            {!isGround && (
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={[part.size[0] - 0.2, part.size[1], part.size[2] - 0.2]} />
+                <meshStandardMaterial color={hovered ? "#475569" : "#1e293b"} metalness={0.8} roughness={0.2} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+
+      {intensity > 0 && activeLayer === "heatmap" && (
+        <mesh position={[0, highestY + 0.6, 0]}>
+          <sphereGeometry args={[0.5, 16, 16]} />
+          <meshStandardMaterial 
+             color={intensity > 0.7 ? "#ef4444" : "#f59e0b"} 
+             emissive={intensity > 0.7 ? "#ef4444" : "#f59e0b"} 
+             emissiveIntensity={2} 
+          />
+          <pointLight color={intensity > 0.7 ? "#ef4444" : "#f59e0b"} intensity={2} distance={15} />
         </mesh>
       )}
-      {/* HTML label on hover — rendered as DOM overlay, not WebGL */}
+      {/* HTML label on hover */}
       {hovered && (
         <Html
-          position={[0, args[1] / 2 + 0.6, 0]}
+          position={[0, highestY + 1.5, 0]}
           center
-          style={{ pointerEvents: 'none' }}
+          style={{ pointerEvents: 'none', zIndex: 50 }}
         >
           <div className="whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold shadow-xl border border-white/20" 
                style={{ background: 'rgba(2,6,23,0.9)', color: '#f8fafc', backdropFilter: 'blur(12px)' }}>
@@ -100,9 +168,9 @@ const Building = ({ position, args, name, intensity, onHover, onUnhover, onClick
 const Geofence = ({ radius }: { radius: number }) => {
   const ringRef = useRef<THREE.Mesh>(null);
   
-  useFrame((state) => {
+  useFrame((state, delta) => {
     if (ringRef.current) {
-      ringRef.current.rotation.z = state.clock.getElapsedTime() * 0.2;
+      ringRef.current.rotation.z += delta * 0.2;
     }
   });
 
@@ -121,47 +189,137 @@ const Geofence = ({ radius }: { radius: number }) => {
 };
 
 const DOMAIN_STRUCTURES = {
-  city: [
-    { name: "Ward 10 (Kalavad Rd)", pos: [0, 2, 0], size: [4, 4, 4] },
-    { name: "Ward 7 (Yagnik Rd)", pos: [-6, 1.5, -4], size: [3, 3, 5] },
-    { name: "Aji Dam Area", pos: [6, 1, -2], size: [5, 2, 3] },
-    { name: "RMC HQ", pos: [0, 1, 6], size: [3, 2, 2] },
-    { name: "Civil Hospital", pos: [-8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Bus Port (Central)", pos: [8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Race Course Park", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
-  ],
-  industry: [
-    { name: "Metoda GIDC Sector 3", pos: [0, 2, 0], size: [4, 4, 4] },
-    { name: "Shapar Cluster B", pos: [-6, 1.5, -4], size: [3, 3, 5] },
-    { name: "Aji Industrial Phase II", pos: [6, 1, -2], size: [5, 2, 3] },
-    { name: "Logistics Hub", pos: [0, 1, 6], size: [3, 2, 2] },
-    { name: "Foundry Cluster A", pos: [-8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Precision Gear Bay", pos: [8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Material Storage", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
-  ],
   campus: [
-    { name: "Main Academic Block", pos: [0, 2, 0], size: [4, 4, 4] },
-    { name: "Science Block", pos: [-6, 1.5, -4], size: [3, 3, 5] },
-    { name: "Library Building", pos: [6, 1, -2], size: [5, 2, 3] },
-    { name: "Admin Block", pos: [0, 1, 6], size: [3, 2, 2] },
-    { name: "Hostel A - Boys", pos: [-8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Hostel B - Girls", pos: [8, 2.5, 5], size: [3, 5, 3] },
-    { name: "Canteen & Commons", pos: [7, 0.75, 8], size: [2, 1.5, 4] },
+    { 
+      name: "Main Academic Block", 
+      pos: [-10, 0, -3], 
+      parts: [
+        { pos: [-3, 1.5, 0], size: [2, 3, 10] },
+        { pos: [3, 1.5, 0], size: [2, 3, 10] },
+        { pos: [0, 1.5, 0], size: [2, 3, 10] },
+        { pos: [0, 1.5, -4.5], size: [8, 3, 1] },
+        { pos: [0, 1.5, 4.5], size: [8, 3, 1] },
+      ]
+    },
+    { 
+      name: "Science Block", 
+      pos: [2, 0, -4], 
+      parts: [
+        { pos: [-2.5, 1.5, 0], size: [2, 3, 8] },
+        { pos: [2.5, 1.5, 0], size: [2, 3, 8] },
+        { pos: [0, 1.5, -3.5], size: [7, 3, 1] },
+        { pos: [0, 1.5, 3.5], size: [7, 3, 1] },
+      ]
+    },
+    { 
+      name: "Library Building", 
+      pos: [11, 0, -9], 
+      parts: [
+        { pos: [0, 2, 0], size: [6, 4, 5] },
+        { pos: [-2.5, 2.5, 0], size: [1, 5, 4] },
+      ]
+    },
+    { 
+      name: "Admin & Auditorium", 
+      pos: [-3, 0, 8], 
+      parts: [
+        { pos: [0, 2, 0], size: [14, 4, 6] },
+        { pos: [-5, 1.5, 4], size: [4, 3, 4] },
+      ]
+    },
+    { 
+      name: "Sports Ground", 
+      pos: [11, 0, 8], 
+      parts: [
+        { pos: [0, 0.2, 0], size: [12, 0.4, 10] },
+      ]
+    },
+    { 
+      name: "Hostel Block", 
+      pos: [14, 0, -1], 
+      parts: [
+        { pos: [0, 2.5, 0], size: [4, 5, 8] },
+        { pos: [-2, 1.5, 0], size: [2, 3, 4] },
+      ]
+    },
   ],
 };
 
-const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingUnhover, onBuildingClick, getIntensity, getIssueCount, domain }: any) => {
-  const buildings = useMemo(() => DOMAIN_STRUCTURES[domain as keyof typeof DOMAIN_STRUCTURES] || DOMAIN_STRUCTURES.campus, [domain]);
+const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingUnhover, onBuildingClick, getIntensity, getIssueCount, domain, customBuildings = [] }: any) => {
+  const baseBuildings = useMemo(() => DOMAIN_STRUCTURES[domain as keyof typeof DOMAIN_STRUCTURES] || DOMAIN_STRUCTURES.campus, [domain]);
+  const buildings = useMemo(() => [...baseBuildings, ...customBuildings], [baseBuildings, customBuildings]);
+
+  const trees = useMemo(() => [
+    [-11.5, -3], [-11.5, -1], [-8.5, -3], [-8.5, -1], [1, -4], [3, -4], 
+    [-8, 1.2], [-5, 1.2], [-2, 1.2], [2, 1.2], [5, 1.2], [8, 1.2],
+    [-8, 2.8], [-5, 2.8], [-2, 2.8], [2, 2.8], [5, 2.8], [8, 2.8],
+    [12, -4], [14, -5], [11, -6], [-14, 6], [-13, 8], [-14, 9],
+    [5, 8], [6, 10], [4, 11], [-1, -8], [0, -9], [-2, -10],
+    [-7, -7], [-5, -6], [-4, -8], [7, 6], [8, 7]
+  ].map((pos) => ({ pos, scale: 0.8 + Math.random() * 0.4 })), []);
+
+  const cityContext = useMemo(() => {
+    const blocks = [];
+    for (let i = 0; i < 80; i++) {
+      const x = (Math.random() - 0.5) * 120;
+      const z = (Math.random() - 0.5) * 120;
+      // Keep clear of the main campus center
+      if (Math.abs(x) < 25 && Math.abs(z) < 20) continue;
+      const w = 3 + Math.random() * 5;
+      const d = 3 + Math.random() * 5;
+      const h = 2 + Math.random() * 8;
+      blocks.push({ pos: [x, h / 2, z] as [number, number, number], size: [w, h, d] as [number, number, number] });
+    }
+    return blocks;
+  }, []);
 
   return (
     <>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 10, 10]} intensity={1.5} />
-      <pointLight position={[-10, 5, -10]} intensity={1} color="#3b82f6" />
+      <ambientLight intensity={1.5} />
+      <directionalLight position={[20, 40, 20]} intensity={2.5} castShadow shadow-mapSize={[2048, 2048]} />
+      <directionalLight position={[-20, 20, -20]} intensity={0.5} />
       
-      <Stars radius={100} depth={50} count={2000} factor={4} saturation={0} fade speed={1} />
+      {/* Realistic Ground Plane */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
+        <planeGeometry args={[200, 200]} />
+        <meshStandardMaterial color="#4d7c0f" roughness={1} metalness={0} />
+      </mesh>
       
-      <Grid position={[0, -0.01, 0]} args={[100, 100]} cellSize={1} cellThickness={0.5} sectionSize={5} sectionThickness={1} sectionColor="#334155" fadeDistance={50} />
+      {/* Roads / Pathways */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2, 0, 0]} receiveShadow>
+        <planeGeometry args={[4, 100]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.8} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 2]} receiveShadow>
+        <planeGeometry args={[100, 4]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.8} />
+      </mesh>
+
+      {/* City Context Surroundings */}
+      {cityContext.map((block, i) => (
+        <mesh key={`city-${i}`} position={block.pos} castShadow receiveShadow>
+          <boxGeometry args={block.size} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.9} metalness={0} />
+        </mesh>
+      ))}
+
+      {/* Trees scattered around */}
+      {trees.map((tree, i) => (
+        <Tree key={`tree-${i}`} position={[tree.pos[0], 0, tree.pos[1]]} scale={tree.scale} />
+      ))}
+
+      {/* Campus Boundary Walls */}
+      {[
+        { pos: [0, 0.5, -18], args: [44.5, 1, 0.5] }, // Top
+        { pos: [0, 0.5, 18], args: [44.5, 1, 0.5] },  // Bottom
+        { pos: [-22, 0.5, 0], args: [0.5, 1, 36.5] }, // Left
+        { pos: [22, 0.5, 0], args: [0.5, 1, 36.5] }   // Right
+      ].map((wall, i) => (
+        <mesh key={`wall-${i}`} position={wall.pos as [number, number, number]} castShadow receiveShadow>
+          <boxGeometry args={wall.args as [number, number, number]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.8} />
+        </mesh>
+      ))}
 
       {buildings.map((b, i) => {
         const intensity = activeLayer === "heatmap" ? getIntensity(b.name) : 0;
@@ -170,17 +328,19 @@ const CampusScene = ({ activeLayer, geofenceRadius, onBuildingHover, onBuildingU
           <Building 
             key={i} 
             position={b.pos} 
-            args={b.size} 
+            args={(b as any).size} 
+            parts={(b as any).parts}
             name={b.name} 
             intensity={intensity}
             onHover={() => onBuildingHover?.({ name: b.name, issues: issueCount, intensity })}
             onUnhover={() => onBuildingUnhover?.()}
             onClick={() => onBuildingClick?.(b.name)}
+            activeLayer={activeLayer}
           />
         );
       })}
 
-      {activeLayer === "boundary" && <Geofence radius={geofenceRadius / 50} />}
+      {activeLayer === "boundary" && <Geofence radius={geofenceRadius / 20} />}
     </>
   );
 };
@@ -196,18 +356,8 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
   const issues = getIssues();
   const { user } = useAuth();
   
-  // Robust domain inference: User tenant > URL > Settings
-  const inferredDomain = useMemo(() => {
-    if (user?.tenant) return user.tenant;
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname.includes('/city')) return "city";
-      if (window.location.pathname.includes('/industry')) return "industry";
-    }
-    const name = settings.campusName.toLowerCase();
-    if (name.includes("municipal") || name.includes("voice")) return "city";
-    if (name.includes("industry") || name.includes("gidc")) return "industry";
-    return "campus";
-  }, [user, settings.campusName]);
+  // Force campus domain only to maintain a clean campus environment.
+  const inferredDomain = "campus";
 
   const domain = inferredDomain;
 
@@ -222,13 +372,18 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [scanResult, setScanResult] = useState<{ buildings: number; points: number; anomalies: number } | null>(null);
+  const [customBuildings, setCustomBuildings] = useState<any[]>([]);
+  const [isAddBuildingModalOpen, setIsAddBuildingModalOpen] = useState(false);
+  const [newBuilding, setNewBuilding] = useState({ name: "New Block", x: 0, z: 0 });
+  const [isCctvModalOpen, setIsCctvModalOpen] = useState(false);
 
   useEffect(() => {
     return subscribeToStore(() => setTick(t => t + 1));
   }, []);
 
+  const [localRadius, setLocalRadius] = useState(settings.geofenceRadius);
   const handleRadiusChange = (val: number[]) => {
-    updateSettings({ geofenceRadius: val[0] });
+    setLocalRadius(val[0]);
   };
 
   const getSeverityLabel = (intensity: number) => {
@@ -309,13 +464,22 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                     <span className="text-primary font-mono">{settings.geofenceRadius}m</span>
                   </div>
                   <Slider 
-                    value={[settings.geofenceRadius]} 
+                    value={[localRadius]} 
                     max={1200} 
                     min={100} 
                     step={10} 
                     onValueChange={handleRadiusChange}
                     className="py-4"
                   />
+                  <Button 
+                    className="w-full mt-2 h-12 bg-primary hover:bg-primary/90 text-white font-black text-[10px] uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-primary/20"
+                    onClick={() => {
+                      updateSettings({ geofenceRadius: localRadius });
+                      toast.success("Geofence Synced", { description: "Radius changes successfully deployed to Admin command center." });
+                    }}
+                  >
+                    Save & Deploy Geofence
+                  </Button>
                   <p className="text-[10px] text-muted-foreground/60 leading-relaxed italic border-t border-primary/10 pt-3">
                     Institutional security protocols enforce strict validation for all geo-nodes within this perimeter.
                   </p>
@@ -420,7 +584,7 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                         </div>
                       </div>
                       <div className="pt-3 border-t border-white/10">
-                         <p className="text-[10px] font-bold text-muted-foreground">Vertex validation complete. Structural mesh synchronized with Supabase host bridge.</p>
+                         <p className="text-[10px] font-bold text-muted-foreground">Vertex validation complete. Structural mesh synchronized with Firebase host bridge.</p>
                       </div>
                     </div>
 
@@ -460,6 +624,45 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                     Run Structural Scan
                   </Button>
                 )}
+                
+                <Button 
+                  variant="outline"
+                  onClick={() => setIsAddBuildingModalOpen(true)}
+                  className="w-full h-12 rounded-xl bg-transparent border border-white/20 text-white hover:bg-white/10 font-bold text-[10px] uppercase tracking-widest mt-4"
+                >
+                  + Add New Building
+                </Button>
+
+                <Dialog open={isAddBuildingModalOpen} onOpenChange={setIsAddBuildingModalOpen}>
+                  <DialogContent className="bg-slate-900 border-white/10 text-white rounded-[24px]" aria-describedby="add-node-desc">
+                    <DialogHeader>
+                      <DialogTitle>Provision Structural Node</DialogTitle>
+                      <DialogDescription id="add-node-desc" className="sr-only">Form to provision a new building node on the map.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <Input value={newBuilding.name} onChange={e => setNewBuilding({...newBuilding, name: e.target.value})} className="bg-slate-800 border-slate-700 text-white" placeholder="Building Name" />
+                      <div className="grid grid-cols-2 gap-4">
+                         <div>
+                            <label className="text-xs text-slate-400">X Position (-20 to 20)</label>
+                            <Input type="number" value={newBuilding.x} onChange={e => setNewBuilding({...newBuilding, x: Number(e.target.value)})} className="bg-slate-800 border-slate-700 text-white" />
+                         </div>
+                         <div>
+                            <label className="text-xs text-slate-400">Z Position (-20 to 20)</label>
+                            <Input type="number" value={newBuilding.z} onChange={e => setNewBuilding({...newBuilding, z: Number(e.target.value)})} className="bg-slate-800 border-slate-700 text-white" />
+                         </div>
+                      </div>
+                      <Button onClick={() => {
+                        setCustomBuildings([...customBuildings, {
+                          name: newBuilding.name,
+                          pos: [newBuilding.x, 0, newBuilding.z],
+                          parts: [{ pos: [0, 1.5, 0], size: [4, 3, 4] }]
+                        }]);
+                        toast.success("Structural Node Provisioned", { description: `${newBuilding.name} added to the live 3D mesh map.` });
+                        setIsAddBuildingModalOpen(false);
+                      }} className="w-full bg-primary hover:bg-primary/90 text-white font-bold tracking-widest uppercase text-xs">Deploy Node</Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
 
@@ -492,6 +695,39 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                     </div>
                   ))}
                 </div>
+                
+                <Button 
+                  onClick={() => setIsCctvModalOpen(true)}
+                  className="w-full h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white font-bold text-[10px] uppercase tracking-widest"
+                >
+                  <Eye className="w-4 h-4 mr-2" /> Connect Live Asset Feed
+                </Button>
+
+                <Dialog open={isCctvModalOpen} onOpenChange={setIsCctvModalOpen}>
+                  <DialogContent className="max-w-4xl bg-black border-emerald-500/30 text-emerald-500 rounded-[24px] p-0 overflow-hidden" aria-describedby="cctv-desc">
+                    <DialogTitle className="sr-only">Live CCTV Asset Feed</DialogTitle>
+                    <DialogDescription id="cctv-desc" className="sr-only">Live video feeds from connected asset nodes.</DialogDescription>
+                    <div className="p-4 bg-emerald-950/40 border-b border-emerald-500/20 flex justify-between items-center">
+                      <div className="flex items-center gap-2 font-mono text-sm font-bold tracking-widest uppercase">
+                        <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" /> LIVE CCTV FEED (SECURE)
+                      </div>
+                      <span className="font-mono text-xs opacity-50">NODE: MAIN_CAMPUS_GATEWAY</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-px bg-emerald-900/20">
+                       {[1,2,3,4].map(i => (
+                          <div key={i} className="aspect-video bg-black relative flex items-center justify-center overflow-hidden group">
+                             <div className="absolute top-2 left-2 text-[10px] font-mono bg-black/60 px-2 py-1 rounded">CAM 0{i} // {i===1 ? 'MAIN GATE' : i===2 ? 'LIBRARY HUB' : i===3 ? 'HOSTEL PATHWAY' : 'SPORTS GROUND'}</div>
+                             <div className="absolute top-2 right-2 text-[10px] font-mono text-red-500 animate-pulse bg-black/60 px-2 py-1 rounded border border-red-500/20 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-red-500" /> REC</div>
+                             <div className="absolute bottom-2 left-2 text-[10px] font-mono text-emerald-500/60">{new Date().toISOString().split('T')[0]} {new Date().toLocaleTimeString()}</div>
+                             
+                             <div className="absolute inset-0 bg-emerald-500/5 mix-blend-overlay pointer-events-none" />
+                             
+                             <Activity className="w-8 h-8 text-emerald-500/10 group-hover:text-emerald-500/30 transition-colors" />
+                          </div>
+                       ))}
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
 
@@ -517,26 +753,27 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
           </Button>
 
           <Suspense fallback={
-            <div className="absolute inset-0 flex items-center justify-center text-primary font-mono text-sm uppercase tracking-[0.5em] animate-pulse z-50" style={{ background: '#020617' }}>
-              Initializing Spatial Ledger...
+            <div className="absolute inset-0 flex items-center justify-center text-primary font-mono text-sm uppercase tracking-[0.5em] animate-pulse z-50" style={{ background: '#f8fafc' }}>
+              Initializing Satellite Ledger...
             </div>
           }>
             <Canvas 
+              shadows={{ type: THREE.PCFShadowMap }}
               gl={{ antialias: true, alpha: false, powerPreference: 'default' }}
-              style={{ background: '#020617' }}
+              style={{ background: '#87ceeb' }}
               onCreated={({ gl }) => {
-                gl.setClearColor('#020617');
+                gl.setClearColor('#87ceeb');
                 const canvas = gl.domElement;
                 canvas.addEventListener('webglcontextlost', (e) => {
                   e.preventDefault();
                 });
               }}
             >
-              <PerspectiveCamera makeDefault position={[20, 20, 20]} fov={35} />
-              <color attach="background" args={['#020617']} />
-              <fog attach="fog" args={['#020617', 20, 60]} />
+              <PerspectiveCamera makeDefault position={[30, 35, 30]} fov={40} />
+              <color attach="background" args={['#87ceeb']} />
+              <fog attach="fog" args={['#87ceeb', 30, 90]} />
               
-              <Float speed={1.5} rotationIntensity={0.2} floatIntensity={0.5}>
+              <group>
                 <CampusScene 
                   activeLayer={activeLayer} 
                   geofenceRadius={settings.geofenceRadius}
@@ -550,8 +787,8 @@ export const SpatialHub = ({ initialLayer = "heatmap", restrictToLayer }: Spatia
                     // Optionally scroll to heatmap info if needed
                   }}
                 />
-              </Float>
-              <OrbitControls enablePan={true} enableZoom={true} maxPolarAngle={Math.PI / 2.1} minDistance={10} maxDistance={60} autoRotate autoRotateSpeed={0.3} />
+              </group>
+              <OrbitControls enablePan={true} enableZoom={true} maxPolarAngle={Math.PI / 2.2} minDistance={10} maxDistance={80} autoRotate autoRotateSpeed={0.2} />
             </Canvas>
           </Suspense>
 

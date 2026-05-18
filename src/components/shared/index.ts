@@ -20,3 +20,4 @@ export { SystemTerminal } from "./SystemTerminal";
 export { DataManagement } from "./DataManagement";
 export { WardenAssignStaff } from "./WardenAssignStaff";
 export { HostelAnalytics } from "./HostelAnalytics";
+export { AIIntelligenceDashboard } from "./AIIntelligenceDashboard";

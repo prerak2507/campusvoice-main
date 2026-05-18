@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { getIssues, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS } from "@/lib/mock-data";
+import { useMemo, useState, useEffect } from "react";
+import { getIssues, subscribeToStore, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,17 +9,26 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell
 } from "recharts";
-import { Activity, LayoutList, Layers, Timer, Zap, ShieldCheck, Hammer, ArrowRight } from "lucide-react";
+import { Activity, LayoutList, Layers, Timer, Zap, ShieldCheck, Hammer, ArrowRight, X, MapPin, Calendar, User, Image as ImageIcon, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
 export function Progress() {
-  const issues = useMemo(() => getIssues({}), []);
+  const [tick, setTick] = useState(0);
+  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+  const refresh = () => setTick(t => t + 1);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToStore(refresh);
+    return () => unsubscribe();
+  }, []);
+
+  const issues = useMemo(() => getIssues({}), [tick]);
   
   const statusGroups = useMemo(() => {
     const counts = {
-      pending: issues.filter(i => i.status === "community_review" || i.status === "ai_validated").length,
+      pending: issues.filter(i => i.status === "community_review" || i.status === "ai_validated" || i.status === "submitted").length,
       assigned: issues.filter(i => i.status === "assigned").length,
       progress: issues.filter(i => i.status === "in_progress").length,
       resolved: issues.filter(i => i.status === "resolved").length,
@@ -134,7 +143,7 @@ export function Progress() {
            <CardContent className="p-0">
               <div className="divide-y divide-border/10">
                  {issues.slice(0, 5).map((issue, idx) => (
-                    <div key={issue.id} className="p-8 hover:bg-primary/[0.02] transition-colors group">
+                    <div key={issue.id} className="p-8 hover:bg-primary/[0.02] transition-colors group cursor-pointer" onClick={() => setSelectedIssue(issue)}>
                        <div className="flex items-center justify-between gap-8">
                           <div className="flex items-center gap-4 flex-1">
                              <div className="h-12 w-12 rounded-2xl bg-muted/20 flex items-center justify-center text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary transition-all">
@@ -142,7 +151,7 @@ export function Progress() {
                              </div>
                              <div>
                                 <h4 className="font-black text-sm text-foreground group-hover:translate-x-1 transition-transform">{issue.title}</h4>
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{issue.building} — Level {issue.floor}</p>
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{(issue.building || "Campus Node").toUpperCase()} — LEVEL {issue.floor !== undefined && issue.floor !== null ? issue.floor : "GROUND"}</p>
                              </div>
                           </div>
 
@@ -173,6 +182,148 @@ export function Progress() {
            </CardContent>
         </Card>
       </div>
+
+      {/* Incident Operational Details Hub Modal */}
+      {selectedIssue && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+           <Card className="w-full max-w-2xl bg-card border-border/40 shadow-2xl rounded-[32px] overflow-hidden max-h-[90vh] overflow-y-auto">
+              <div className="p-8 space-y-6">
+                 {/* Modal Header */}
+                 <div className="flex justify-between items-center pb-4 border-b border-border/20">
+                    <div className="space-y-1">
+                       <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-black text-[9px] uppercase tracking-widest">
+                          <Activity className="h-3 w-3 animate-pulse" /> Incident Telemetry Ledger
+                       </div>
+                       <h3 className="text-xl font-black tracking-tight text-foreground uppercase">Anomaly Details Hub</h3>
+                    </div>
+                    <Button 
+                      variant="ghost" size="icon" className="rounded-full hover:bg-muted" 
+                      onClick={() => setSelectedIssue(null)}
+                    >
+                       <X className="h-5 w-5" />
+                    </Button>
+                 </div>
+
+                 {/* Issue Info Grid */}
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                       <div>
+                          <div className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mb-1.5">Anomaly Node</div>
+                          <h4 className="text-lg font-black text-foreground leading-tight">{selectedIssue.title}</h4>
+                       </div>
+
+                       <div className="grid grid-cols-2 gap-4">
+                          <div>
+                             <div className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mb-1">Severity</div>
+                             <Badge variant="outline" className={cn("text-[9px] font-black uppercase mt-1 px-2 border-none", (SEVERITY_COLORS as any)[selectedIssue.severity])}>
+                                {selectedIssue.severity}
+                             </Badge>
+                          </div>
+                          <div>
+                             <div className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mb-1">Protocol Status</div>
+                             <Badge className={cn("text-[9px] font-black uppercase mt-1 px-2 border-none", (STATUS_COLORS as any)[selectedIssue.status])}>
+                                {selectedIssue.status}
+                             </Badge>
+                          </div>
+                       </div>
+
+                       <div className="flex items-center gap-2 p-3.5 rounded-2xl bg-muted/40 border border-border/20">
+                          <MapPin className="h-4 w-4 text-primary" />
+                          <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                             {(selectedIssue.building || "Campus Node").toUpperCase()} — LEVEL {selectedIssue.floor !== undefined && selectedIssue.floor !== null ? selectedIssue.floor : "GROUND"}
+                          </div>
+                       </div>
+
+                       <div>
+                          <div className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest leading-none mb-2">Description Summary</div>
+                          <p className="text-xs text-muted-foreground/80 font-medium leading-relaxed bg-muted/20 p-4 rounded-2xl border border-border/20">
+                             {selectedIssue.description || "No further descriptive telemetry recorded for this node."}
+                          </p>
+                       </div>
+                    </div>
+
+                    {/* Timeline & Images */}
+                    <div className="space-y-6">
+                       {/* Images Section */}
+                       <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                             <div className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-widest">Anomaly Capture</div>
+                             <div className="aspect-video rounded-2xl bg-muted/20 border border-border/20 overflow-hidden relative group">
+                                {selectedIssue.imageUrl ? (
+                                   <img src={selectedIssue.imageUrl} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                ) : (
+                                   <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30">
+                                      <ImageIcon className="h-6 w-6" />
+                                   </div>
+                                )}
+                             </div>
+                          </div>
+                          <div className="space-y-1">
+                             <div className="text-[9px] font-black text-muted-foreground/60 uppercase tracking-widest">Resolution Proof</div>
+                             <div className="aspect-video rounded-2xl bg-muted/20 border border-border/20 overflow-hidden relative group">
+                                {selectedIssue.resolutionImg ? (
+                                   <img src={selectedIssue.resolutionImg} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                ) : (
+                                   <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 text-[9px] font-black uppercase tracking-wider text-center p-2">
+                                      Pending Verification
+                                   </div>
+                                )}
+                             </div>
+                          </div>
+                       </div>
+
+                       {/* Timeline Section */}
+                       <div className="space-y-3">
+                          <div className="text-[10px] font-black text-muted-foreground/60 uppercase tracking-widest">Operational Transitions Ledger</div>
+                          <div className="space-y-3 border-l border-border/40 pl-4 ml-2">
+                             {/* Transition 1: Submitted */}
+                             <div className="relative">
+                                <div className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                                <div className="text-[10px] font-black text-foreground uppercase tracking-widest leading-none">Report Formulated</div>
+                                <div className="text-[9px] font-bold text-muted-foreground/50 mt-0.5 uppercase tracking-wide">
+                                   {selectedIssue.createdAt ? new Date(selectedIssue.createdAt).toLocaleDateString() : "Live Session"}
+                                </div>
+                             </div>
+
+                             {/* Transition 2: Assigned */}
+                             {selectedIssue.assignedStaffId && (
+                                <div className="relative">
+                                   <div className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                                   <div className="text-[10px] font-black text-foreground uppercase tracking-widest leading-none">Technician Dispatched</div>
+                                   <div className="text-[9px] font-bold text-muted-foreground/60 mt-1 uppercase tracking-wide flex items-center gap-1.5">
+                                      <User className="h-3 w-3" /> {selectedIssue.assignedStaffName || "Sunil Kumar"}
+                                   </div>
+                                </div>
+                             )}
+
+                             {/* Transition 3: Resolved */}
+                             {selectedIssue.status === "resolved" && (
+                                <div className="relative">
+                                   <div className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-indigo-500 animate-pulse" />
+                                   <div className="text-[10px] font-black text-indigo-600 uppercase tracking-widest leading-none">AI Resolution Validated</div>
+                                   <div className="text-[9px] font-bold text-indigo-500/60 mt-0.5 uppercase tracking-wide">
+                                      Visual proof verified & locked
+                                   </div>
+                                </div>
+                             )}
+                          </div>
+                       </div>
+                    </div>
+                 </div>
+
+                 {/* Modal Footer */}
+                 <div className="flex pt-4 border-t border-border/20">
+                    <Button 
+                      className="w-full h-12 rounded-2xl font-black text-xs uppercase tracking-widest bg-primary text-white hover:bg-primary/95" 
+                      onClick={() => setSelectedIssue(null)}
+                    >
+                       Close Telemetry view
+                    </Button>
+                 </div>
+              </div>
+           </Card>
+        </div>
+      )}
     </div>
   );
 }

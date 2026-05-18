@@ -13,10 +13,33 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
-// A proxy that mimics the Supabase API but uses Firebase Firestore
-type SupabaseResponse = { data: any, error: any };
+// A proxy that mimics the Database API but uses Firebase Firestore
+type FirebaseResponse = { data: any, error: any };
 
-export const supabase = {
+// Recursively replaces undefined values with null to prevent Firebase setDoc errors
+function sanitizeData(obj: any): any {
+  if (obj === null || obj === undefined) return null;
+  if (Array.isArray(obj)) {
+    return obj.map(item => sanitizeData(item));
+  }
+  if (typeof obj === 'object') {
+    const sanitized: any = {};
+    for (const key in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
+        const val = obj[key];
+        if (val === undefined) {
+          sanitized[key] = null;
+        } else {
+          sanitized[key] = sanitizeData(val);
+        }
+      }
+    }
+    return sanitized;
+  }
+  return obj;
+}
+
+export const firebase = {
   from: (table: string) => {
     return {
       select: (fields: string) => {
@@ -24,7 +47,7 @@ export const supabase = {
         let _orderField: string | null = null;
         let _orderDirection: 'asc' | 'desc' = 'asc';
 
-        let runQuery = async (): Promise<SupabaseResponse> => {
+        let runQuery = async (): Promise<FirebaseResponse> => {
           try {
             const querySnapshot = await getDocs(collection(db, table));
             let data = querySnapshot.docs.map(d => d.data());
@@ -60,7 +83,7 @@ export const supabase = {
             _orderDirection = ascending ? 'asc' : 'desc'; 
             return queryObj; 
           },
-          maybeSingle: async (): Promise<SupabaseResponse> => {
+          maybeSingle: async (): Promise<FirebaseResponse> => {
             const { data, error } = await runQuery();
             return { data: data && data.length > 0 ? data[0] : null, error };
           },
@@ -76,85 +99,102 @@ export const supabase = {
         
         return queryObj;
       },
-      insert: (data: any[]): Promise<SupabaseResponse> => {
+      insert: (data: any[]): Promise<FirebaseResponse> => {
         const promise = Promise.all(data.map(async (item) => {
           const id = item.id || crypto.randomUUID();
-          await setDoc(doc(db, table, id), item);
+          await setDoc(doc(db, table, id), sanitizeData(item));
           return item;
         })).then(results => ({ data: results, error: null })).catch(error => ({ data: null, error }));
         return promise;
       },
-      upsert: (data: any[], options?: any): Promise<SupabaseResponse> => {
+      upsert: (data: any[], options?: any): Promise<FirebaseResponse> => {
         const promise = Promise.all(data.map(async (item) => {
           const id = item.id || crypto.randomUUID();
-          await setDoc(doc(db, table, id), item, { merge: true });
+          await setDoc(doc(db, table, id), sanitizeData(item), { merge: true });
           return item;
         })).then(results => ({ data: results, error: null })).catch(error => ({ data: null, error }));
         return promise;
       },
-      update: (data: any): Promise<SupabaseResponse> & { eq: (field: string, value: string) => Promise<SupabaseResponse> } => {
-        const promise = (async (): Promise<SupabaseResponse> => {
-          try {
-            const querySnapshot = await getDocs(collection(db, table));
-            const updates = querySnapshot.docs.map(d => updateDoc(doc(db, table, d.id), data));
-            await Promise.all(updates);
-            return { data: null, error: null };
-          } catch (error) {
-            return { data: null, error };
-          }
-        })() as any;
+      update: (data: any) => {
+        let _eqField: string | null = null;
+        let _eqValue: string | null = null;
 
-        promise.eq = (field: string, value: string): Promise<SupabaseResponse> => {
-          return (async (): Promise<SupabaseResponse> => {
-            try {
-              if (field === 'id') {
-                await updateDoc(doc(db, table, value), data);
+        const runUpdate = async (): Promise<FirebaseResponse> => {
+          try {
+            const sanitizedPayload = sanitizeData(data);
+            if (_eqField) {
+              if (_eqField === 'id') {
+                await setDoc(doc(db, table, _eqValue!), sanitizedPayload, { merge: true });
               } else {
                 const querySnapshot = await getDocs(collection(db, table));
                 const updates = querySnapshot.docs
-                  .filter(d => d.data()[field] === value)
-                  .map(d => updateDoc(doc(db, table, d.id), data));
+                  .filter(d => d.data()[_eqField!] === _eqValue)
+                  .map(d => setDoc(doc(db, table, d.id), sanitizedPayload, { merge: true }));
                 await Promise.all(updates);
               }
-              return { data: null, error: null };
-            } catch (error) {
-              return { data: null, error };
+            } else {
+              const querySnapshot = await getDocs(collection(db, table));
+              const updates = querySnapshot.docs.map(d => setDoc(doc(db, table, d.id), sanitizedPayload, { merge: true }));
+              await Promise.all(updates);
             }
-          })();
-        };
-        return promise;
-      },
-      delete: (): Promise<SupabaseResponse> & { eq: (field: string, value: string) => Promise<SupabaseResponse> } => {
-        const promise = (async (): Promise<SupabaseResponse> => {
-          try {
-            const querySnapshot = await getDocs(collection(db, table));
-            const deletions = querySnapshot.docs.map(d => deleteDoc(doc(db, table, d.id)));
-            await Promise.all(deletions);
             return { data: null, error: null };
           } catch (error) {
             return { data: null, error };
           }
-        })() as any;
+        };
 
-        promise.eq = (field: string, value: string): Promise<SupabaseResponse> => {
-          return (async (): Promise<SupabaseResponse> => {
-            try {
-              if (field === 'id') {
-                await deleteDoc(doc(db, table, value));
+        const builder = {
+          eq: (field: string, value: string) => {
+            _eqField = field;
+            _eqValue = value;
+            return builder;
+          },
+          then: (onfulfilled: any) => {
+            return runUpdate().then(onfulfilled);
+          }
+        } as any;
+
+        return builder;
+      },
+      delete: () => {
+        let _eqField: string | null = null;
+        let _eqValue: string | null = null;
+
+        const runDelete = async (): Promise<FirebaseResponse> => {
+          try {
+            if (_eqField) {
+              if (_eqField === 'id') {
+                await deleteDoc(doc(db, table, _eqValue!));
               } else {
                 const querySnapshot = await getDocs(collection(db, table));
                 const deletions = querySnapshot.docs
-                  .filter(d => d.data()[field] === value)
+                  .filter(d => d.data()[_eqField!] === _eqValue)
                   .map(d => deleteDoc(doc(db, table, d.id)));
                 await Promise.all(deletions);
               }
-              return { data: null, error: null };
-            } catch (error) {
-              return { data: null, error };
+            } else {
+              const querySnapshot = await getDocs(collection(db, table));
+              const deletions = querySnapshot.docs.map(d => deleteDoc(doc(db, table, d.id)));
+              await Promise.all(deletions);
             }
-          })();
+            return { data: null, error: null };
+          } catch (error) {
+            return { data: null, error };
+          }
         };
-        return promise;
+
+        const builder = {
+          eq: (field: string, value: string) => {
+            _eqField = field;
+            _eqValue = value;
+            return builder;
+          },
+          then: (onfulfilled: any) => {
+            return runDelete().then(onfulfilled);
+          }
+        } as any;
+
+        return builder;
       }
     };
   },
@@ -188,3 +228,5 @@ export const supabase = {
     return channelObj;
   }
 };
+
+export const supabase = firebase;

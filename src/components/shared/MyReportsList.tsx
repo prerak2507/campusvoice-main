@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getIssues, deleteIssue, Issue, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, IssueDomain, IssueStatus, subscribeToStore } from "@/lib/mock-data";
+import { getIssues, deleteIssue, updateIssueDescription, Issue, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, IssueDomain, IssueStatus, subscribeToStore } from "@/lib/mock-data";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/EmptyState";
-import { Search, FileText, Clock, MapPin, ThumbsUp, ThumbsDown, Users, Sparkles, Filter, ChevronRight, AlertCircle, History, Trash2 } from "lucide-react";
+import { Search, FileText, Clock, MapPin, ThumbsUp, ThumbsDown, Users, Sparkles, Filter, ChevronRight, AlertCircle, History, Trash2, PenTool } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MyReportsListProps {
@@ -129,6 +129,86 @@ export function MyReportsList({ userId, showDomainFilter }: MyReportsListProps) 
 import { Button } from "@/components/ui/button";
 
 export function IssueCard({ issue, showReporter = false, actions }: { issue: Issue; showReporter?: boolean; actions?: React.ReactNode }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedDesc, setEditedDesc] = useState(issue.description);
+  const [isChecking, setIsChecking] = useState(false);
+
+  const handleSaveDescription = async () => {
+    setIsChecking(true);
+    await new Promise(r => setTimeout(r, 600)); // Simulated AI scan latency
+    
+    // 1. AI Profanity / Abuse Guard (Multi-language English & Hindi)
+    const HINDI_OFFENSIVE = ["chut", "chutiya", "bkl", "mc", "bc", "madarchod", "bhadwa", "harami", "sala", "kamine", "randi", "laundi", "loda", "lauda", "chuda", "gaand", "gand", "gandu", "muth", "bhosda", "bhosdike", "teri maa"];
+    const ENGLISH_OFFENSIVE = ["fuck", "shit", "bitch", "asshole", "crap", "bastard", "idiot", "stupid", "damn", "foul", "abuse", "scam"];
+    const ROMANCE_OFFENSIVE = ["i love you", "love you", "crush", "date me", "girlfriend", "boyfriend", "gf", "bf", "kiss", "sexy", "hot", "flirt", "proposal", "marry me"];
+    const TARGETED_NAMES = ["rahul", "priya", "arjun", "sita", "amit", "vikram", "sneha", "pooja", "rohit", "ananya", "divya", "aditya", "ayush", "neha", "karan", "vivek"];
+
+    const textToScan = editedDesc.toLowerCase();
+    
+    // Check profanity
+    const hasProfanity = [...ENGLISH_OFFENSIVE, ...HINDI_OFFENSIVE].some(word => textToScan.includes(word));
+    // Check romance or targeted harassment
+    const hasRomanceOrName = ROMANCE_OFFENSIVE.some(word => textToScan.includes(word)) ||
+      TARGETED_NAMES.some(name => textToScan.includes(name) && /(love|crush|date|sexy|hot|friend|scam|idiot|stupid|bastard)/i.test(textToScan));
+
+    if (hasProfanity || hasRomanceOrName) {
+      toast.error("Content Rejected", { 
+        description: "Foul language, offensive content, personal targeting or off-topic romance detected by AI Abuse Guard." 
+      });
+      // Clear description as requested ("if something foul or toxic is written then it should be deleted")
+      setEditedDesc("");
+      setIsChecking(false);
+      return;
+    }
+
+    // 2. AI Image-Text Consistency (Context Alignment Matcher)
+    const CATEGORY_KEYWORDS: Record<string, string[]> = {
+      electrical: ["light", "wire", "ac", "fan", "electricity", "switch", "short circuit", "board", "power", "plug", "socket", "meter", "fuse", "bulb", "tube", "spark"],
+      plumbing: ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      "water supply": ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      washroom: ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      hvac: ["ac", "air condition", "filter", "heating", "cooling", "ventilation", "chiller", "compressor", "temperature", "fan", "heater"],
+      infrastructure: ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      furniture: ["chair", "table", "desk", "bench", "cupboard", "almirah", "furniture", "sofa", "railing", "door", "window", "board"],
+      "room maintenance": ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      "common area": ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      cleanliness: ["trash", "garbage", "dustbin", "waste", "litter", "smell", "dirt", "sweep", "dump", "clean", "hygiene", "plastic", "refuse", "debris", "leaves", "scrap", "canteen", "mess", "food"],
+      sanitation: ["trash", "garbage", "dustbin", "waste", "litter", "smell", "dirt", "sweep", "dump", "clean", "hygiene", "plastic", "refuse", "debris", "leaves", "scrap", "canteen", "mess", "food"],
+      "it/network": ["wifi", "router", "lan", "internet", "ethernet", "port", "network", "offline", "cable", "speed", "connection"],
+      it_services: ["wifi", "router", "lan", "internet", "ethernet", "port", "network", "offline", "cable", "speed", "connection"],
+      academic: ["projector", "screen", "desk", "bench", "board", "marker", "lab", "computer", "pc", "monitor", "key", "mouse", "speaker"],
+      "mess/food": ["food", "mess", "canteen", "kitchen", "hygiene", "plate", "water", "trash", "garbage", "dirty", "clean"],
+      landscaping: ["tree", "plant", "garden", "lawn", "leaves", "dirt", "grass", "pot", "soil", "branch"],
+      "pest control": ["cockroach", "bug", "ant", "pest", "mosquito", "rodent", "rat", "spray", "hygiene"],
+      safety: ["wire", "fire", "danger", "hazard", "threat", "guard", "security", "camera", "alarm", "accident"],
+      security: ["guard", "security", "camera", "alarm", "lock", "gate", "threat", "theft", "unauthorized", "safety"]
+    };
+
+    // Generic infrastructure terms that are acceptable in any description
+    const GENERIC_INFRA_TERMS = ["broken", "damage", "fault", "repair", "fix", "issue", "working", "problem", "maintenance", "malfunction", "ruined", "deteriorated"];
+
+    const cleanCategory = (issue.category || "").toLowerCase();
+    const relatedKeywords = CATEGORY_KEYWORDS[cleanCategory] || [];
+    const allAcceptableKeywords = [...relatedKeywords, ...GENERIC_INFRA_TERMS];
+
+    const hasSemanticAlignment = allAcceptableKeywords.some(keyword => textToScan.includes(keyword));
+
+    if (!hasSemanticAlignment) {
+      toast.error("AI Alignment Guard: Context Mismatch", {
+        description: "The edited description does not match the category analyzed from the image. Please describe the infrastructure issue."
+      });
+      // Clear description as requested ("if something foul or toxic is written then it should be deleted")
+      setEditedDesc("");
+      setIsChecking(false);
+      return;
+    }
+    
+    updateIssueDescription(issue.id, editedDesc);
+    setIsEditing(false);
+    setIsChecking(false);
+    toast.success("Description Updated", { description: "Changes committed to dynamic report state." });
+  };
+
   return (
     <div className="group relative bg-card/40 backdrop-blur-xl border border-border/50 rounded-[32px] p-6 hover:shadow-2xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-0.5 overflow-hidden">
       {/* Dynamic Background Shine */}
@@ -159,14 +239,62 @@ export function IssueCard({ issue, showReporter = false, actions }: { issue: Iss
             <Badge variant="outline" className="text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-background/50 border-border/50">
               {issue.domain} Node
             </Badge>
+            {issue.isAnonymous && (
+              <Badge className="bg-indigo-500/20 text-indigo-500 border border-indigo-500/30 text-[9px] font-black uppercase tracking-widest">
+                ANONYMOUS
+              </Badge>
+            )}
             <span className="text-[10px] font-black text-muted-foreground/40 uppercase tracking-widest ml-auto font-mono">
               REF: {issue.id.substring(0, 8)}
             </span>
           </div>
 
           <div>
-            <h3 className="font-black text-xl text-foreground tracking-tight group-hover:text-primary transition-colors truncate">{issue.title}</h3>
-            <p className="text-sm text-muted-foreground font-medium line-clamp-1 mt-1">{issue.description}</p>
+            <div className="flex items-center gap-3">
+              <h3 className="font-black text-xl text-foreground tracking-tight group-hover:text-primary transition-colors truncate">{issue.title}</h3>
+              {!isEditing && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setIsEditing(true)} 
+                  className="w-7 h-7 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                </Button>
+              )}
+            </div>
+            
+            {isEditing ? (
+              <div className="mt-2 space-y-2">
+                <Input 
+                  value={editedDesc}
+                  onChange={e => setEditedDesc(e.target.value)}
+                  className="h-10 text-sm bg-background border-primary/20 rounded-xl"
+                  disabled={isChecking}
+                />
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm" 
+                    onClick={handleSaveDescription} 
+                    disabled={isChecking} 
+                    className="rounded-lg text-[10px] font-black uppercase tracking-widest bg-primary text-white"
+                  >
+                    {isChecking ? "Scanning..." : "Save"}
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => { setIsEditing(false); setEditedDesc(issue.description); }} 
+                    disabled={isChecking} 
+                    className="rounded-lg text-[10px] font-black uppercase tracking-widest text-muted-foreground"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground font-medium line-clamp-1 mt-1">{issue.description}</p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
@@ -198,3 +326,4 @@ export function IssueCard({ issue, showReporter = false, actions }: { issue: Iss
     </div>
   );
 }
+

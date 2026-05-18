@@ -121,8 +121,6 @@ export function getNavGroups(role: UserRole): NavGroup[] {
           items: [
             { title: "Home", url: "/dashboard/warden", icon: Home },
             { title: "Hostel Reports", url: "/dashboard/warden/reports", icon: FileText },
-            { title: "Community Supported", url: "/dashboard/warden/community", icon: Users },
-            { title: "Assign to Staff", url: "/dashboard/warden/assign", icon: Send },
             { title: "Hostel Analytics", url: "/dashboard/warden/analytics", icon: BarChart3 },
           ],
         },
@@ -141,16 +139,11 @@ export function getNavGroups(role: UserRole): NavGroup[] {
           label: "Command Center",
           items: [
             { title: "Home", url: "/dashboard/admin", icon: Home },
-            { title: "Reports", url: "/dashboard/admin/reports", icon: FileText },
-            { title: "Users", url: "/dashboard/admin/users", icon: Users },
             { title: "Governance Policy", url: "/dashboard/admin/policy", icon: ShieldAlert },
-            { title: "Notifications", url: "/dashboard/admin/notifications", icon: Megaphone },
             { title: "Feature Release", url: "/dashboard/admin/features", icon: Zap },
-            { title: "Institutional Analytics", url: "/dashboard/admin/analytics", icon: LineChart },
             { title: "Campus Heatmap / 3D", url: "/dashboard/admin/heatmap", icon: Map },
-            { title: "Institutional Data Sync", url: "/dashboard/admin/data", icon: Database },
-            { title: "Audit Trace", url: "/dashboard/admin/audit", icon: Fingerprint },
-            { title: "Settings", url: "/dashboard/admin/settings", icon: Settings },
+            { title: "Notifications", url: "/dashboard/admin/notifications", icon: Megaphone },
+            { title: "Global Settings", url: "/dashboard/admin/settings", icon: Settings },
           ],
         },
       ];

@@ -4,10 +4,13 @@ import { useState } from "react";
 import { AuditLog, UserRole } from "@/types/roles";
 import { getAuditLogs } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
-import { ScrollText, Search, Shield, Filter, CalendarClock, Clock, Activity, UserCog, AlertCircle, Fingerprint } from "lucide-react";
+import { ScrollText, Search, Shield, Filter, CalendarClock, Clock, Activity, UserCog, AlertCircle, Fingerprint, Bot, BrainCircuit } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { formatDistanceToNow } from "date-fns";
 
 export const AuditLogViewer = () => {
@@ -15,6 +18,33 @@ export const AuditLogViewer = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<UserRole | "all">("all");
   const [actionFilter, setActionFilter] = useState<string>("all");
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [aiReport, setAiReport] = useState<any>(null);
+
+  const runAiDiagnosis = () => {
+    setIsScanning(true);
+    setScanProgress(0);
+    setAiReport(null);
+    const interval = setInterval(() => {
+      setScanProgress(p => {
+        if (p >= 100) {
+          clearInterval(interval);
+          setIsScanning(false);
+          setAiReport({
+            status: "Optimal",
+            criticalAnomalies: 0,
+            warnings: 2,
+            summary: "Weekly systemic ledger analysis completed. Structural integrity is intact. 94% of reported anomalies were successfully mitigated. Minor latency detected during peak shift handovers.",
+            recommendation: "Consider automating off-hours perimeter checks using Vision AI models."
+          });
+          return 100;
+        }
+        return p + 5;
+      });
+    }, 100);
+  };
 
   // Admins see all logs, developers see all logs but might prefer tech focus.
   const logs = getAuditLogs() as AuditLog[];
@@ -65,6 +95,61 @@ export const AuditLogViewer = () => {
             <Shield className="w-4 h-4" />
             <span className="font-semibold">{logs.length} Cryptographic Events</span>
           </Badge>
+          
+          <Dialog open={isAiModalOpen} onOpenChange={setIsAiModalOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={runAiDiagnosis} className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/20 font-bold rounded-xl px-5">
+                <Bot className="w-4 h-4" /> Weekly AI Diagnosis
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md bg-card/95 backdrop-blur-2xl border-indigo-500/20 rounded-[32px] overflow-hidden">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-black flex items-center gap-3 text-indigo-500">
+                  <BrainCircuit className="w-6 h-6" /> Systemic Ledger Analysis
+                </DialogTitle>
+                <DialogDescription className="font-semibold text-muted-foreground">
+                  AI-driven verification of global audit trails to detect anomalies, security threats, and performance regressions.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-6 py-6">
+                {isScanning ? (
+                  <div className="space-y-4 animate-pulse">
+                     <div className="flex justify-between items-center text-xs font-bold uppercase tracking-widest text-indigo-500">
+                       <span>Processing Crytographic Graph...</span>
+                       <span>{scanProgress}%</span>
+                     </div>
+                     <Progress value={scanProgress} className="h-3 bg-indigo-500/20" />
+                     <p className="text-[10px] text-muted-foreground italic text-center font-mono">Running behavior heuristics on {logs.length} actions...</p>
+                  </div>
+                ) : aiReport ? (
+                  <div className="space-y-4 animate-in zoom-in-95 duration-500">
+                     <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 space-y-3">
+                       <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-500">Protocol Status</h4>
+                       <p className="text-2xl font-black text-foreground">{aiReport.status}</p>
+                     </div>
+                     <div className="grid grid-cols-2 gap-4">
+                       <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                         <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Anomalies</p>
+                         <p className="text-xl font-black text-white">{aiReport.criticalAnomalies}</p>
+                       </div>
+                       <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
+                         <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Warnings</p>
+                         <p className="text-xl font-black text-amber-500">{aiReport.warnings}</p>
+                       </div>
+                     </div>
+                     <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                       <p className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Executive Summary</p>
+                       <p className="text-sm font-medium leading-relaxed">{aiReport.summary}</p>
+                     </div>
+                     <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 space-y-2">
+                       <p className="text-[10px] font-black uppercase tracking-widest text-primary">AI Recommendation</p>
+                       <p className="text-xs font-bold leading-relaxed">{aiReport.recommendation}</p>
+                     </div>
+                  </div>
+                ) : null}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 

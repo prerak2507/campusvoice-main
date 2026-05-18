@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { getIssues, getUsers, updateIssueStatus, Issue, UserProfile, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, subscribeToStore } from "@/lib/mock-data";
+import { getIssues, getUsers, updateIssueStatus, Issue, UserProfile, STATUS_LABELS, STATUS_COLORS, SEVERITY_COLORS, subscribeToStore, addNotification } from "@/lib/mock-data";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,21 @@ export function WardenAssignStaff() {
     const staffMember = staff.find(s => s.id === staffId);
     if (!staffMember) return;
 
+    const issue = issues.find(i => i.id === issueId);
+
     updateIssueStatus(issueId, "assigned", staffId, staffMember.name);
+    
+    // Create direct private notification to that specific staff member
+    addNotification({
+      id: `notif-${Date.now()}`,
+      title: "New Hosteller Task Allocation",
+      message: `Warden has assigned residential issue "${issue?.title || 'Maintenance Task'}" to your terminal. Committing duty commencement protocols.`,
+      type: "alert",
+      targetUserId: staffId,
+      timestamp: new Date().toISOString(),
+      read: false
+    });
+
     toast.success("Task Assigned", { 
       description: `Assigned to ${staffMember.name} successfully.` 
     });

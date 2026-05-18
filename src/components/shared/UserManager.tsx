@@ -573,12 +573,82 @@ export const UserManager = () => {
             </div>
             <div className="space-y-3">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Monthly Report Limit</label>
-              <Input 
-                type="number" 
-                value={editLimit} 
-                onChange={e => setEditLimit(parseInt(e.target.value) || 0)} 
-                className="bg-muted/30 border-none h-12 rounded-xl font-bold text-lg"
-              />
+              <div className="flex items-center gap-3">
+                <Input 
+                  type="number" 
+                  value={editLimit} 
+                  onChange={e => setEditLimit(parseInt(e.target.value) || 0)} 
+                  className="bg-muted/30 border-none h-12 rounded-xl font-bold text-lg flex-1"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 mt-1">
+                <Button 
+                  type="button"
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => setEditLimit(prev => Math.max(0, prev - 1))}
+                  className="h-8 px-2 border-border/50 text-xs font-bold hover:bg-muted/80 transition-all"
+                >
+                  -1
+                </Button>
+                <Button 
+                  type="button"
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => setEditLimit(prev => Math.max(0, prev - 2))}
+                  className="h-8 px-2 border-border/50 text-xs font-bold hover:bg-muted/80 transition-all"
+                >
+                  -2
+                </Button>
+                <Button 
+                  type="button"
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => setEditLimit(prev => prev + 1)}
+                  className="h-8 px-2 border-border/50 text-xs font-bold hover:bg-muted/80 transition-all"
+                >
+                  +1
+                </Button>
+                <Button 
+                  type="button"
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => setEditLimit(prev => prev + 2)}
+                  className="h-8 px-2 border-border/50 text-xs font-bold hover:bg-muted/80 transition-all"
+                >
+                  +2
+                </Button>
+                <Button 
+                  type="button"
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => setEditLimit(prev => prev + 5)}
+                  className="h-8 px-2 border-border/50 text-xs font-bold hover:bg-muted/80 transition-all"
+                >
+                  +5
+                </Button>
+              </div>
+              
+              {editStatsUser && (
+                <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 mt-4 space-y-2">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-primary">Live Quota Calculator</p>
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-muted-foreground">Reports Consumed (Used):</span>
+                    <span className="text-foreground font-black tabular-nums">{editStatsUser.monthlyReportsUsed || 0}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-muted-foreground">New Limit Set:</span>
+                    <span className="text-foreground font-black tabular-nums">{editLimit}</span>
+                  </div>
+                  <div className="border-t border-primary/10 pt-2 flex items-center justify-between text-xs font-bold">
+                    <span className="text-primary">Reports Left for User:</span>
+                    <span className="text-primary font-black text-sm tabular-nums">
+                      {Math.max(0, editLimit - (editStatsUser.monthlyReportsUsed || 0))} left out of {editLimit}
+                    </span>
+                  </div>
+                </div>
+              )}
+              
               <p className="text-[10px] text-muted-foreground italic">Maximum number of incidents this user can report per cycle.</p>
             </div>
           </div>

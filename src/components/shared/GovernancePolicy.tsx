@@ -102,7 +102,7 @@ export const GovernancePolicy = ({ initialTab = "policy" }: GovernancePolicyProp
                    <CardDescription>Configure core governance protocols.</CardDescription>
                  </CardHeader>
                  <CardContent className="p-6">
-                    <p className="text-sm text-muted-foreground">Global policy enforcement is active. All institutional nodes are synchronized via Supabase Realtime.</p>
+                    <p className="text-sm text-muted-foreground">Global policy enforcement is active. All institutional nodes are synchronized via Firebase Realtime.</p>
                  </CardContent>
               </Card>
            </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { UserRole } from "@/types/roles";
-import { FeatureRelease, getFeatureReleases, toggleFeature } from "@/lib/mock-data";
+import { FeatureRelease, getFeatureReleases, toggleFeature, subscribeToStore } from "@/lib/mock-data";
 import { ToggleRight, CheckCircle2, XCircle, Rocket, Shield, ShieldAlert, Cpu } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,12 +21,23 @@ export const FeatureConsole = () => {
     return Array.from(seen.values());
   });
 
+  useEffect(() => {
+    return subscribeToStore(() => {
+      const all = getFeatureReleases();
+      const seen = new Map<string, FeatureRelease>();
+      for (const f of all) seen.set(f.title, f);
+      setFeatures(Array.from(seen.values()));
+    });
+  }, []);
+
   const handleToggle = (id: string, title: string, currentState: boolean) => {
     toggleFeature(id);
     const all = getFeatureReleases();
     const seen = new Map<string, FeatureRelease>();
     for (const f of all) seen.set(f.title, f);
-    setFeatures(Array.from(seen.values()));
+    const uniqueFeatures = Array.from(seen.values());
+    console.log("handleToggle:", { id, title, currentState, uniqueFeatures });
+    setFeatures(uniqueFeatures);
     
     if (!currentState) {
       toast.success("Protocol Deployed", {
@@ -96,7 +107,7 @@ export const FeatureConsole = () => {
                 </div>
                 <Switch 
                   checked={feature.enabled} 
-                  onCheckedChange={() => handleToggle(feature.id, feature.title, feature.enabled)}
+                  onCheckedChange={() => handleToggle(feature.id || feature.title, feature.title, feature.enabled)}
                   className="data-[state=checked]:bg-primary"
                 />
               </div>

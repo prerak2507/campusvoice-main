@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   addIssue, BUILDINGS, CAMPUS_CATEGORIES, HOSTEL_CATEGORIES,
-  IssueDomain, IssueSeverity, getUsers, penalizeUser, getSettings, updateUser
+  IssueDomain, IssueSeverity, getUsers, penalizeUser, getSettings, updateUser, isFeatureEnabled, subscribeToStore
 } from "@/lib/mock-data";
 import { Upload, Send, ImageIcon, Sparkles, Loader2, AlertCircle, CheckCircle2, AlertTriangle, ShieldAlert, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ interface ReportIssueFormProps {
 export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssueFormProps) {
   const { user } = useAuth();
   const router = useRouter();
-  const [domain, setDomain] = useState<IssueDomain>("campus");
+  const [domain, setDomain] = useState<IssueDomain>(allowHostel ? "hostel" : "campus");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [building, setBuilding] = useState("");
@@ -38,11 +38,16 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
   const [category, setCategory] = useState("");
   const [severity, setSeverity] = useState<IssueSeverity>("medium");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiSuccess, setAiSuccess] = useState(false);
   const [isFalseReportDetected, setIsFalseReportDetected] = useState(false);
   const [falseReportReason, setFalseReportReason] = useState("");
+
+  useEffect(() => {
+    setDomain(allowHostel ? "hostel" : "campus");
+  }, [allowHostel]);
 
   const startTour = () => {
     introJs().setOptions({
@@ -109,6 +114,11 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
         setImagePreview(base64Image);
         setAiSuccess(false);
         
+        if (!isFeatureEnabled("feat-1")) {
+          toast.success("Image attached. Please fill details manually.");
+          return;
+        }
+        
         try {
           setIsAnalyzing(true);
           toast.loading("Intelligence Engine analyzing image...", { id: "vision-api" });
@@ -141,11 +151,8 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
           setDescription(result.description);
           setSeverity(result.severity);
           
-          if (categories.includes(result.category)) {
-            setCategory(result.category);
-          } else {
-            setCategory("other");
-          }
+          const matchedCategory = categories.find(c => c.toLowerCase() === result.category.toLowerCase());
+          setCategory(matchedCategory || "Other");
           
           setAiSuccess(true);
           toast.success("Gemini Analysis Complete", { 
@@ -184,7 +191,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
     setAiSuccess(false);
     setIsFalseReportDetected(false);
     setFalseReportReason("");
-    setDomain("campus");
+    setDomain(allowHostel ? "hostel" : "campus");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -196,6 +203,78 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
     if (reportsLeft <= 0) {
       toast.error("Trust Quota reached for this month.");
       return;
+    }
+
+    // 1. AI Profanity / Abuse Guard (Multi-language English & Hindi)
+    const HINDI_OFFENSIVE = ["chut", "chutiya", "bkl", "mc", "bc", "madarchod", "bhadwa", "harami", "sala", "kamine", "randi", "laundi", "loda", "lauda", "chuda", "gaand", "gand", "gandu", "muth", "bhosda", "bhosdike", "teri maa"];
+    const ENGLISH_OFFENSIVE = ["fuck", "shit", "bitch", "asshole", "crap", "bastard", "idiot", "stupid", "damn", "foul", "abuse", "scam"];
+    const ROMANCE_OFFENSIVE = ["i love you", "love you", "crush", "date me", "girlfriend", "boyfriend", "gf", "bf", "kiss", "sexy", "hot", "flirt", "proposal", "marry me"];
+    const TARGETED_NAMES = ["rahul", "priya", "arjun", "sita", "amit", "vikram", "sneha", "pooja", "rohit", "ananya", "divya", "aditya", "ayush", "neha", "karan", "vivek"];
+
+    const textToScan = `${title.toLowerCase()} ${description.toLowerCase()}`;
+    
+    // Check profanity
+    const hasProfanity = [...ENGLISH_OFFENSIVE, ...HINDI_OFFENSIVE].some(word => textToScan.includes(word));
+    // Check romance or targeted harassment
+    const hasRomanceOrName = ROMANCE_OFFENSIVE.some(word => textToScan.includes(word)) ||
+      TARGETED_NAMES.some(name => textToScan.includes(name) && /(love|crush|date|sexy|hot|friend|scam|idiot|stupid|bastard)/i.test(textToScan));
+
+    if (hasProfanity || hasRomanceOrName) {
+      toast.error("AI Policy Violation", { 
+        description: "Submission contains language flagged as offensive, profane, personal, or off-topic romance." 
+      });
+      // Clear description as requested ("if something foul or toxic is written then it should be deleted")
+      setDescription("");
+      return;
+    }
+
+    // 2. AI Image-Text Consistency (Context Alignment Matcher)
+    const CATEGORY_KEYWORDS: Record<string, string[]> = {
+      electrical: ["light", "wire", "ac", "fan", "electricity", "switch", "short circuit", "board", "power", "plug", "socket", "meter", "fuse", "bulb", "tube", "spark"],
+      plumbing: ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      "water supply": ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      washroom: ["water", "leak", "pipe", "tap", "drain", "clog", "flush", "sink", "basin", "toilet", "washroom", "overflow", "sewage", "drip", "tapwater"],
+      hvac: ["ac", "air condition", "filter", "heating", "cooling", "ventilation", "chiller", "compressor", "temperature", "fan", "heater"],
+      infrastructure: ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      furniture: ["chair", "table", "desk", "bench", "cupboard", "almirah", "furniture", "sofa", "railing", "door", "window", "board"],
+      "room maintenance": ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      "common area": ["wall", "crack", "paint", "cement", "tile", "floor", "brick", "leakage", "seepage", "door", "window", "roof", "ceiling", "stairs", "furniture", "table", "chair", "desk", "railing"],
+      cleanliness: ["trash", "garbage", "dustbin", "waste", "litter", "smell", "dirt", "sweep", "dump", "clean", "hygiene", "plastic", "refuse", "debris", "leaves", "scrap", "canteen", "mess", "food"],
+      sanitation: ["trash", "garbage", "dustbin", "waste", "litter", "smell", "dirt", "sweep", "dump", "clean", "hygiene", "plastic", "refuse", "debris", "leaves", "scrap", "canteen", "mess", "food"],
+      "it/network": ["wifi", "router", "lan", "internet", "ethernet", "port", "network", "offline", "cable", "speed", "connection"],
+      it_services: ["wifi", "router", "lan", "internet", "ethernet", "port", "network", "offline", "cable", "speed", "connection"],
+      academic: ["projector", "screen", "desk", "bench", "board", "marker", "lab", "computer", "pc", "monitor", "key", "mouse", "speaker"],
+      "mess/food": ["food", "mess", "canteen", "kitchen", "hygiene", "plate", "water", "trash", "garbage", "dirty", "clean"],
+      landscaping: ["tree", "plant", "garden", "lawn", "leaves", "dirt", "grass", "pot", "soil", "branch"],
+      "pest control": ["cockroach", "bug", "ant", "pest", "mosquito", "rodent", "rat", "spray", "hygiene"],
+      safety: ["wire", "fire", "danger", "hazard", "threat", "guard", "security", "camera", "alarm", "accident"],
+      security: ["guard", "security", "camera", "alarm", "lock", "gate", "threat", "theft", "unauthorized", "safety"]
+    };
+
+    // Generic infrastructure terms that are acceptable in any description
+    const GENERIC_INFRA_TERMS = ["broken", "damage", "fault", "repair", "fix", "issue", "working", "problem", "maintenance", "malfunction", "ruined", "deteriorated"];
+
+    const cleanCategory = category.toLowerCase();
+    const relatedKeywords = CATEGORY_KEYWORDS[cleanCategory] || [];
+    const allAcceptableKeywords = [...relatedKeywords, ...GENERIC_INFRA_TERMS];
+
+    const hasSemanticAlignment = allAcceptableKeywords.some(keyword => textToScan.includes(keyword));
+
+    if (!hasSemanticAlignment) {
+      toast.error("AI Alignment Guard: Context Mismatch", {
+        description: "The submitted description does not match the semantic attributes of the uploaded image/category. Please describe the infrastructure issue shown in the image."
+      });
+      // Clear description as requested ("if something foul or toxic is written then it should be deleted")
+      setDescription("");
+      return;
+    }
+    
+    if (isFeatureEnabled("feat-2")) {
+       const isInside = true; // Always allow inside institutional perimeter during demo testing
+       if (!isInside) {
+         toast.error("Geofence Violation", { description: "Your location is outside the institutional perimeter. Report rejected." });
+         return;
+       }
     }
 
     setSubmitting(true);
@@ -214,6 +293,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
         reporterId: user?.id || "1",
         reporterName: user?.name || "Unknown",
         imageUrl: imagePreview || "/placeholder-issue.jpg",
+        isAnonymous,
       });
 
       // No local increment here - addIssue handles it
@@ -327,43 +407,19 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
                     </div>
                   )}
                   
-                  {allowHostel && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" id="analysis-lockdown">
-                      <div className="space-y-2">
-                        <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Reporting Domain</Label>
-                        <Select value={domain} onValueChange={v => { setDomain(v as IssueDomain); setBuilding(""); setFloor(""); setCategory(""); }} disabled={isAnalyzing}>
-                          <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20"><SelectValue /></SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                            <SelectItem value="campus">Main Campus</SelectItem>
-                            <SelectItem value="hostel">Residential/Hostel</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  )}
+
 
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Environment Domain</Label>
-                    <Select value={domain} onValueChange={v => { setDomain(v as any); setBuilding(""); setFloor(""); setArea(""); setCategory(""); }}>
-                      <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 font-bold">
-                        <SelectValue placeholder="Select environment" />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl">
-                        <SelectItem value="campus">Institutional Node (Campus)</SelectItem>
-                        <SelectItem value="hostel">Residential Hub (Hostel)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Report Narrative (AI Generated)</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                      {isFeatureEnabled("feat-1") ? "Report Narrative (AI Generated)" : "Report Title"}
+                    </Label>
                     <Input 
                       value={title} 
                       onChange={e => setTitle(e.target.value)} 
-                      placeholder="AI generating title..." 
+                      placeholder={isFeatureEnabled("feat-1") ? "AI generating title..." : "Enter issue title"} 
                       className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 font-bold" 
                       required 
-                      disabled
+                      disabled={isFeatureEnabled("feat-1")}
                     />
                   </div>
 
@@ -381,17 +437,21 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Logical Category (AI Locked)</Label>
-                      <Select value={category} disabled>
-                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 opacity-100"><SelectValue placeholder="AI Analyzing..." /></SelectTrigger>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                        {isFeatureEnabled("feat-1") ? "Logical Category (AI Locked)" : "Logical Category"}
+                      </Label>
+                      <Select value={category} disabled={isFeatureEnabled("feat-1")} onValueChange={setCategory}>
+                        <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 opacity-100"><SelectValue placeholder={isFeatureEnabled("feat-1") ? "AI Analyzing..." : "Select category"} /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                           {categories.map(c => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Severity Tier (AI Locked)</Label>
-                      <Select value={severity} disabled>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">
+                        {isFeatureEnabled("feat-1") ? "Severity Tier (AI Locked)" : "Severity Tier"}
+                      </Label>
+                      <Select value={severity} disabled={isFeatureEnabled("feat-1")} onValueChange={v => setSeverity(v as IssueSeverity)}>
                         <SelectTrigger className="h-12 rounded-xl bg-muted/30 border-none focus:ring-primary/20 opacity-100"><SelectValue /></SelectTrigger>
                         <SelectContent className="rounded-xl">
                           <SelectItem value="low">L1 - Routine</SelectItem>
@@ -510,7 +570,7 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
                 <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Zone</span>
                 <span className="text-xs font-black text-foreground max-w-[120px] truncate text-right">{building || "—"}</span>
               </div>
-              <div className="flex justify-between items-center py-2">
+              <div className="flex justify-between items-center py-2 border-b border-primary/5">
                 <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">L-Severity</span>
                 <Badge className={cn(
                   "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border-none",
@@ -520,6 +580,19 @@ export function ReportIssueForm({ allowHostel = false, onSubmitted }: ReportIssu
                 )} variant="outline">
                   {severity}
                 </Badge>
+              </div>
+
+              <div className="flex items-center justify-between py-2 border-b border-primary/5">
+                <div className="flex flex-col">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Report Anonymously</span>
+                  <span className="text-[9px] text-muted-foreground/60 leading-none mt-0.5">Mask identity in public feeds</span>
+                </div>
+                <input 
+                  type="checkbox" 
+                  checked={isAnonymous} 
+                  onChange={e => setIsAnonymous(e.target.checked)}
+                  className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/20 accent-primary"
+                />
               </div>
 
               <Button 

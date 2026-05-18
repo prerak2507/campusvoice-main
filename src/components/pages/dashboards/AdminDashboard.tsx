@@ -1,9 +1,9 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { CommunityReports, UserManager, DataManagement, AuditLogViewer, SystemTerminal } from "@/components/shared";
+import { CommunityReports, UserManager, DataManagement, AuditLogViewer, SystemTerminal, AIIntelligenceDashboard } from "@/components/shared";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, Users, FileText, Database, Activity, CheckCircle2, AlertTriangle, Settings, Building2, Wrench, ActivitySquare } from "lucide-react";
+import { Shield, Users, FileText, Database, Activity, CheckCircle2, AlertTriangle, Settings, Building2, Wrench, ActivitySquare, BrainCircuit } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,11 +26,17 @@ export default function AdminDashboard() {
   const loadStats = () => {
     const allUsers = getUsers();
     const issueStats = getIssueStats();
-    setStats(prev => ({
-      ...prev,
+    
+    // Dynamic calculation of protocol stability (health)
+    const unhandled = (issueStats.byStatus["submitted"] || 0) + (issueStats.byStatus["ai_validation_pending"] || 0);
+    const healthValue = Math.max(0, 100 - (unhandled * 0.5)).toFixed(1);
+
+    setStats({
       users: allUsers.length,
-      reports: issueStats.total
-    }));
+      reports: issueStats.total,
+      campuses: BUILDINGS.length,
+      health: `${healthValue}%`
+    });
   };
 
   useEffect(() => {
@@ -154,6 +160,9 @@ export default function AdminDashboard() {
           <TabsTrigger value="settings" className="rounded-xl px-8 font-black text-[10px] uppercase tracking-widest flex items-center gap-2 data-[state=active]:bg-red-600 data-[state=active]:text-white data-[state=active]:shadow-lg shadow-red-600/20 transition-all">
             <Wrench className="h-3.5 w-3.5" /> Structural
           </TabsTrigger>
+          <TabsTrigger value="ai-intel" className="rounded-xl px-8 font-black text-[10px] uppercase tracking-widest flex items-center gap-2 data-[state=active]:bg-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg shadow-indigo-600/20 transition-all">
+            <BrainCircuit className="h-3.5 w-3.5" /> AI Intel
+          </TabsTrigger>
         </TabsList>
 
         <div className="bg-card/40 backdrop-blur-xl border border-border/50 rounded-3xl min-h-[500px] p-6 shadow-2xl shadow-primary/5 overflow-hidden">
@@ -213,6 +222,9 @@ export default function AdminDashboard() {
            <TabsContent value="settings" className="mt-0 focus-visible:outline-none focus-visible:ring-0">
              <SystemTerminal mode="structure" />
            </TabsContent>
+            <TabsContent value="ai-intel" className="mt-0 focus-visible:outline-none focus-visible:ring-0">
+              <AIIntelligenceDashboard mode="full" />
+            </TabsContent>
         </div>
       </Tabs>
     </div>
