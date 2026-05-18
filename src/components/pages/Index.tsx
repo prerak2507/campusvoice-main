@@ -251,7 +251,7 @@ export default function Index() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-slate-400 max-w-lg mb-6 leading-relaxed font-medium"
           >
-            One AI-powered platform for Campuses, Smart Cities, and Industrial Plants. Report issues via WhatsApp, enforce SLA penalties, and prevent fake resolutions with multi-lock verification.
+            An AI-powered infrastructure governance platform designed specifically for university and college campuses. Report issues via WhatsApp, coordinate between wardens and HODs, check exam schedules, and prevent duplicate logs with real-time semantic analysis.
           </motion.p>
 
           {/* WhatsApp Bot Callout */}
@@ -278,19 +278,9 @@ export default function Index() {
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-16"
           >
-            <Link href="/login?domain=campus">
-              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-blue-600 hover:border-blue-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
-                <Database className="h-4 w-4 text-blue-400 group-hover:text-white" /> Campus Module
-              </Button>
-            </Link>
-            <Link href="/login?domain=city">
-              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-emerald-600 hover:border-emerald-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
-                <Map className="h-4 w-4 text-emerald-400 group-hover:text-white" /> Smart City Module
-              </Button>
-            </Link>
-            <Link href="/login?domain=industry">
-              <Button className="w-full sm:w-auto h-12 px-6 rounded-lg bg-[#151E32]/80 border border-slate-700 hover:bg-orange-600 hover:border-orange-500 text-slate-200 hover:text-white font-semibold text-sm gap-2 shadow-xl transition-all">
-                <Activity className="h-4 w-4 text-orange-400 group-hover:text-white" /> Industry Module
+            <Link href="/login?domain=campus" className="w-full sm:w-auto">
+              <Button className="w-full sm:w-auto h-12 px-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm gap-2 shadow-xl shadow-blue-500/20 border-0 transition-all flex items-center justify-center">
+                <Database className="h-4 w-4 text-white" /> Enter Campus Portal
               </Button>
             </Link>
           </motion.div>
