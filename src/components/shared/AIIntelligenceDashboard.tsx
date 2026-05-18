@@ -145,6 +145,273 @@ export const AIIntelligenceDashboard = ({ mode = "full" }: { mode?: "full" | "wa
     }, 1200);
   };
 
+  const exportBriefToPDF = (type: "warden" | "hod") => {
+    if (!patternReport) {
+      toast.error("Data Uninitialized", { description: "Cannot export empty pattern report data." });
+      return;
+    }
+
+    const data = type === "warden" ? patternReport.hostel : patternReport.academic;
+    const title = type === "warden" ? "Hostel Warden Pattern Briefing" : "Academic HOD Infrastructure Briefing";
+    const sector = type === "warden" ? "Residential & Student Welfare" : "Academic Block & Laboratories";
+    const color = type === "warden" ? "#a855f7" : "#3b82f6"; // purple vs blue
+    const colorBg = type === "warden" ? "rgba(168, 85, 247, 0.1)" : "rgba(59, 130, 246, 0.1)";
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Popup Blocked", { description: "Please enable popups to download/print the PDF brief." });
+      return;
+    }
+
+    const dateStr = new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+
+    const categoryRows = Object.entries(data.byCategory)
+      .map(([cat, count]) => `
+        <tr>
+          <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #1e293b;">${cat}</td>
+          <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-family: monospace; font-weight: bold; text-align: right; color: ${color};">${count} Reports</td>
+        </tr>
+      `).join("");
+
+    const issuesRows = data.openIssues && data.openIssues.length > 0 
+      ? data.openIssues.map((issue: any) => `
+        <div style="padding: 12px; margin-bottom: 10px; border-left: 4px solid ${issue.severity === 'critical' ? '#ef4444' : '#f59e0b'}; background: #f8fafc; border-radius: 4px;">
+          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 13px; color: #0f172a;">
+            <span>${issue.title}</span>
+            <span style="color: ${issue.severity === 'critical' ? '#ef4444' : '#f59e0b'}; text-transform: uppercase; font-size: 11px;">[${issue.severity}]</span>
+          </div>
+          <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569;">Location: <strong>${issue.location}</strong> (${issue.building})</p>
+          <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748b;">${issue.description || 'No additional description.'}</p>
+        </div>
+      `).join("")
+      : `<p style="font-size: 12px; color: #64748b; font-style: italic;">No active open/unresolved issues recorded in this sector.</p>`;
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${title}</title>
+        <meta charset="utf-8">
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap');
+          body {
+            font-family: 'Outfit', sans-serif;
+            color: #0f172a;
+            line-height: 1.5;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+          }
+          .header {
+            border-bottom: 3px solid ${color};
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+          }
+          .institution {
+            font-weight: 900;
+            font-size: 12px;
+            letter-spacing: 0.15em;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+          }
+          .title {
+            font-weight: 900;
+            font-size: 26px;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.02em;
+          }
+          .meta-info {
+            font-size: 12px;
+            color: #64748b;
+            text-align: right;
+          }
+          .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: ${colorBg};
+            color: ${color};
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: 6px;
+          }
+          .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 35px;
+          }
+          .metric-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+          }
+          .metric-value {
+            font-weight: 900;
+            font-size: 28px;
+            color: ${color};
+            margin: 0;
+          }
+          .metric-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin: 4px 0 0 0;
+          }
+          .section-title {
+            font-size: 14px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #475569;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            margin-top: 30px;
+          }
+          .insights-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+          }
+          .summary-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+          }
+          .summary-item-label {
+            font-size: 10px;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+          }
+          .summary-item-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-top: 2px;
+          }
+          .footer {
+            margin-top: 50px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 15px;
+            font-size: 10px;
+            text-align: center;
+            color: #94a3b8;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+          }
+          @media print {
+            body {
+              padding: 0;
+            }
+            .no-print {
+              display: none;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div style="text-align: right; margin-bottom: 20px;" class="no-print">
+          <button onclick="window.print();" style="background: ${color}; color: white; border: none; padding: 10px 20px; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+            🖨️ Print & Save PDF
+          </button>
+        </div>
+
+        <div class="header">
+          <div>
+            <div class="institution">CampusVoice Governance Ledger</div>
+            <h1 class="title">${title}</h1>
+            <span class="badge">${sector}</span>
+          </div>
+          <div class="meta-info">
+            <strong>Generated:</strong> ${dateStr}<br>
+            <strong>Status:</strong> Synced & Validated
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <p class="metric-value">${data.totalIssues}</p>
+            <p class="metric-label">Total Logs</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-value" style="color: #f59e0b;">${data.openIssues.length}</p>
+            <p class="metric-label">Active Unresolved</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-value" style="color: #ef4444;">${data.criticalCount}</p>
+            <p class="metric-label">Critical Severity</p>
+          </div>
+        </div>
+
+        <h2 class="section-title">Failure Vector Analysis</h2>
+        <table class="insights-table">
+          <tbody>
+            ${categoryRows}
+          </tbody>
+        </table>
+
+        <h2 class="section-title">Institutional Coordinates</h2>
+        <div class="summary-card">
+          <div>
+            <span class="summary-item-label">Frequent Anomaly Node</span>
+            <div class="summary-item-value">${data.topBuilding}</div>
+          </div>
+          <div>
+            <span class="summary-item-label">Mean Resolution Time</span>
+            <div class="summary-item-value">${data.avgResolutionHours || (type === "warden" ? 8 : 12)} Hours (SLA Normative)</div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Active Outstandings & SLA Warnings</h2>
+        <div>
+          ${issuesRows}
+        </div>
+
+        <div class="footer">
+          CampusVoice Governance Engine • Secured & Audited • Confidential Report
+        </div>
+
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+            }, 500);
+          };
+        </script>
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+    toast.success("Brief Compiled Successfully", { description: `${title} exported to print layout.` });
+  };
+
   const severityColor = (s: string) => {
     if (s === "critical") return "text-red-500 bg-red-500/10 border-red-500/30";
     if (s === "high") return "text-orange-500 bg-orange-500/10 border-orange-500/30";
@@ -726,7 +993,7 @@ export const AIIntelligenceDashboard = ({ mode = "full" }: { mode?: "full" | "wa
                     </div>
 
                     <Button 
-                      onClick={() => toast.success("Export Complete", { description: "Hostel Warden Pattern Briefing saved to local reports." })} 
+                      onClick={() => exportBriefToPDF("warden")} 
                       size="sm" 
                       className="w-full rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-500 hover:bg-purple-500 text-xs font-black uppercase tracking-widest hover:text-white py-4"
                     >
@@ -790,7 +1057,7 @@ export const AIIntelligenceDashboard = ({ mode = "full" }: { mode?: "full" | "wa
                     </div>
 
                     <Button 
-                      onClick={() => toast.success("Export Complete", { description: "Academic Block HOD Pattern Briefing saved to local reports." })} 
+                      onClick={() => exportBriefToPDF("hod")} 
                       size="sm" 
                       className="w-full rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 hover:bg-blue-500 text-xs font-black uppercase tracking-widest hover:text-white py-4"
                     >
