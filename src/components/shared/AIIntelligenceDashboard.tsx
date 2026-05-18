@@ -367,7 +367,26 @@ export const AIIntelligenceDashboard = ({ mode = "full" }: { mode?: "full" | "wa
                       onClick={() => {
                         const preset = `Monday, Lab 204, Operating Systems Lab, 09:00, 11:00, Dr. Ramesh Iyer, Section A\nMonday, Lecture Hall 101, Data Structures, 11:00, 12:00, Dr. Sarah Khan, Section B\nTuesday, Lab 204, DBMS Lab, 09:00, 11:00, Dr. Sarah Khan, Section A\nWednesday, Lecture Hall 101, Algorithm Analysis, 09:00, 10:00, Dr. Sarah Khan, Section B`;
                         setTimetableText(preset);
-                        toast.info("Preset loaded. Click 'Commit Matrix' to save.");
+                        
+                        // Parse and commit in real-time immediately
+                        const lines = preset.trim().split("\n");
+                        const parsed = lines.map(line => {
+                          const parts = line.split(",").map(p => p.trim());
+                          return {
+                            day: parts[0],
+                            room: parts[1],
+                            subject: parts[2],
+                            startTime: parts[3],
+                            endTime: parts[4],
+                            instructor: parts[5],
+                            batch: parts[6] || "General"
+                          };
+                        });
+                        saveTimetable(parsed);
+                        runAllEngines();
+                        toast.success("Preset Timetable Synchronized", { 
+                          description: `${parsed.length} active class slots loaded in real time.` 
+                        });
                       }}
                       className="rounded-xl text-[10px] font-black uppercase tracking-widest text-muted-foreground"
                     >
@@ -518,7 +537,23 @@ export const AIIntelligenceDashboard = ({ mode = "full" }: { mode?: "full" | "wa
                         const in16Days = new Date(Date.now() + 86400000 * 16).toISOString().split('T')[0];
                         const preset = `Mid-Semester Exams, ${in12Days}, ${in16Days}, exam`;
                         setExamText(preset);
-                        toast.info("Preset loaded. Click 'Commit Exams' to save.");
+                        
+                        // Parse and commit in real-time immediately
+                        const lines = preset.trim().split("\n");
+                        const parsed = lines.map(line => {
+                          const parts = line.split(",").map(p => p.trim());
+                          return {
+                            name: parts[0],
+                            startDate: new Date(parts[1]).toISOString(),
+                            endDate: new Date(parts[2]).toISOString(),
+                            type: parts[3] as any
+                          };
+                        });
+                        saveAcademicCalendar(parsed);
+                        runAllEngines();
+                        toast.success("Preset Exams Synchronized", { 
+                          description: `${parsed.length} exam dates integrated in real time.` 
+                        });
                       }}
                       className="rounded-xl text-[10px] font-black uppercase tracking-widest text-muted-foreground"
                     >
