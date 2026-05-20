@@ -487,7 +487,7 @@ export const SystemTerminal = ({ mode = "telemetry" }: SystemTerminalProps) => {
                   const confirmed = confirm(`Enforce policy globally? This will reset all current users according to institutional role-based quotas.`);
                   if (confirmed) {
                     await enforceGlobalPolicy();
-                    toast.success("Policy Enforcement Successful", {
+                    toast.warning("Policy Enforcement Warned & Applied", {
                       description: `Role-based report quotas propagated to all registered identities.`,
                       className: "rounded-[20px] font-bold"
                     });

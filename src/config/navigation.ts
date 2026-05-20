@@ -139,6 +139,7 @@ export function getNavGroups(role: UserRole): NavGroup[] {
           label: "Command Center",
           items: [
             { title: "Home", url: "/dashboard/admin", icon: Home },
+            { title: "IoT CommandCenter", url: "/dashboard/admin/iot-telemetry", icon: LineChart },
             { title: "Governance Policy", url: "/dashboard/admin/policy", icon: ShieldAlert },
             { title: "Feature Release", url: "/dashboard/admin/features", icon: Zap },
             { title: "Campus Heatmap / 3D", url: "/dashboard/admin/heatmap", icon: Map },
@@ -162,6 +163,7 @@ export function getNavGroups(role: UserRole): NavGroup[] {
         {
           label: "Data & Telemetry",
           items: [
+            { title: "IoT CommandCenter", url: "/dashboard/developer/iot-telemetry", icon: LineChart },
             { title: "Audit Trail", url: "/dashboard/developer/audit", icon: ScrollText },
             { title: "Data Maintenance", url: "/dashboard/developer/settings", icon: Settings },
             { title: "Pulse Heatmap", url: "/dashboard/developer/pulse", icon: MapPin },

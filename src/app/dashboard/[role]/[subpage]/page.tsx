@@ -9,7 +9,7 @@ import {
   Warnings, MonthlyUsage, Settings, Notifications, Leaderboard,
   Analytics, Escalations, Verification, Progress, UserManager,
   AuditLogViewer, GovernancePolicy, FeatureConsole, SpatialHub, SystemTerminal, DataManagement,
-  WardenAssignStaff, HostelAnalytics, AIIntelligenceDashboard
+  WardenAssignStaff, HostelAnalytics, AIIntelligenceDashboard, IoTCommandCenter
 } from "@/components/shared";
 import Unauthorized from "@/components/pages/Unauthorized";
 
@@ -96,6 +96,7 @@ export default function SubpageDispatcher() {
       case "audit": return <AuditLogViewer />;
       case "admin-access": return <SystemTerminal mode="access" />;
       case "ai-intel": return <AIIntelligenceDashboard mode="full" />;
+      case "iot-telemetry": return <IoTCommandCenter />;
     }
   }
 
@@ -111,6 +112,7 @@ export default function SubpageDispatcher() {
       case "structure": return <SystemTerminal mode="structure" />;
       case "terminal": return <SystemTerminal mode="telemetry" />;
       case "audit": return <AuditLogViewer />;
+      case "iot-telemetry": return <IoTCommandCenter />;
     }
   }
 

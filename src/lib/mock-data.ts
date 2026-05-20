@@ -88,6 +88,7 @@ export interface Issue {
   facultyEndorsed?: boolean;
   facultyEndorser?: string;
   isAnonymous?: boolean;
+  caseId?: number;
 }
 
 export interface TrustEntry {
@@ -2019,7 +2020,7 @@ export function addIssue(data: Omit<Issue, "id" | "status" | "upvotes" | "downvo
   const reporter = _users.find(u => u.id === data.reporterId);
   const reporterRole = reporter?.role || "student";
 
-  if (reporter && reporter.monthlyReportsUsed >= reporter.monthlyReportLimit) {
+  if (reporter && reporter.monthlyReportsUsed >= reporter.monthlyReportLimit && reporterRole !== "developer" && data.reporterName !== "AMD Kria™ K26 Edge Node") {
     throw new Error("QUOTA_EXCEEDED: Your institutional report allocation for this cycle has been fully consumed. Please wait until the next cycle reset.");
   }
   

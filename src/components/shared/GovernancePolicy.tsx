@@ -26,7 +26,7 @@ export const GovernancePolicy = ({ initialTab = "policy" }: GovernancePolicyProp
     setTimeout(() => {
       updateSettings(settings);
       setIsSaving(false);
-      toast.success("Governance Policy Updated", {
+      toast.warning("Governance Policy Enforced", {
         description: "Institutional propagation complete. New rules are now active.",
       });
     }, 800);
