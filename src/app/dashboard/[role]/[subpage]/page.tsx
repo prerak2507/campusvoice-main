@@ -116,5 +116,15 @@ export default function SubpageDispatcher() {
     }
   }
 
+  // Known role but a sub-page that isn't wired up yet → show a "coming soon"
+  // placeholder instead of a misleading "Unauthorized" screen.
+  const knownRoles: UserRole[] = ["student", "hosteller", "faculty", "staff", "warden", "admin", "developer"];
+  if (role && knownRoles.includes(role)) {
+    const title = subpage
+      ? subpage.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+      : "Section";
+    return <Placeholder title={title} />;
+  }
+
   return <Unauthorized />;
 }
